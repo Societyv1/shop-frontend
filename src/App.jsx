@@ -3,7 +3,7 @@ import {
   LogOut, Wallet, ShoppingBag, User, 
   AlertCircle, CheckCircle, Clock, Key, Download, ArrowRight, 
   Phone, MessageSquare, Video, Smartphone, ShieldCheck, PlusCircle,
-  Search, Plus, Minus, RefreshCw
+  Search, Plus, Minus, RefreshCw, Trash2, Edit
 } from 'lucide-react';
 import { io } from 'socket.io-client'; 
 
@@ -253,6 +253,7 @@ useEffect(() => {
   const [adminStats, setAdminStats] = useState(null);
   const [adminUsers, setAdminUsers] = useState([]); 
   const [userSearch, setUserSearch] = useState("");
+  const [adminProductSearch, setAdminProductSearch] = useState("");
   const [bulkKeys, setBulkKeys] = useState("");
   const [selectedAdminProduct, setSelectedAdminProduct] = useState("CMD SOCIETY");
 
@@ -338,6 +339,60 @@ useEffect(() => {
   };
 
 // 🔥 ฟังก์ชันสำหรับกดปักหมุด / ยกเลิกปักหมุดสินค้า
+  // 🔥 ฟังก์ชันปรับเปลี่ยนราคาสินค้า
+  const handleUpdatePrice = async (productId, productName, currentPrice) => {
+    const input = window.prompt(`ระบุราคาใหม่สำหรับ "${productName}" (บาท):`, currentPrice);
+    if (input === null) return;
+    const newPrice = parseFloat(input);
+    if (isNaN(newPrice) || newPrice < 0) {
+      showNotification('❌ กรุณากรอกราคาให้ถูกต้อง (ต้องเป็นตัวเลขและไม่ต่ำกว่า 0)', 'error');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/admin/products/${productId}/price`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({ price: newPrice })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showNotification(`✓ ปรับราคาของ ${productName} เป็น ฿${newPrice} สำเร็จ!`, 'success');
+        loadProducts();
+      } else {
+        showNotification(data.message || 'ปรับราคาไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+    }
+  };
+
+  // 🔥 ฟังก์ชันลบสินค้าออกจากระบบ
+  const handleDeleteProduct = async (productId, productName) => {
+    if (!window.confirm(`⚠️ คำเตือน: คุณแน่ใจหรือไม่ว่าต้องการลบสินค้า "${productName}" ออกจากระบบ?`)) return;
+
+    try {
+      const res = await fetch(`${API_URL}/admin/products/${productId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showNotification(`✓ ลบสินค้า ${productName} เรียบร้อยแล้ว!`, 'success');
+        loadProducts();
+      } else {
+        showNotification(data.message || 'ลบสินค้าไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+    }
+  };
+
   const handleTogglePin = async (productId, productName) => {
     try {
       const res = await fetch(`${API_URL}/admin/products/${productId}/pin`, {
@@ -2155,58 +2210,107 @@ const confirmRentalPurchase = async () => {
                 </div>
               </div>
 
-{/* 📌 ส่วนจัดการปักหมุดเกมฮิตในหน้าแอดมิน */}
+{/* 📌 ส่วนจัดการสินค้าในร้าน (ปรับราคา / ลบสินค้า / ปักหมุด) */}
             <div className="glass-panel p-8 rounded-3xl border-white/5 mt-8">
-              <h3 className="text-xl font-bold mb-4 flex items-center gap-2">⭐ จัดการเกมฮิตแนะนำ (Pin to Top)</h3>
-              <p className="text-gray-400 text-sm mb-6">กดปุ่มเพื่อเลือกเกมที่ต้องการให้ขึ้นไปแสดงเป็นอันดับแรกสุดพร้อมป้ายแนะนำหน้าร้าน</p>
+              <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-4">
+                <div>
+                  <h3 className="text-xl font-bold flex items-center gap-2"><ShoppingBag size={20}/> จัดการสินค้าในร้าน (ปรับราคา / ลบสินค้า / ปักหมุด)</h3>
+                  <p className="text-gray-400 text-sm mt-1">สามารถปรับเปลี่ยนราคา ลบสินค้าออกจากระบบ และเลือกปักหมุดเกมฮิตหน้าร้านได้ที่นี่</p>
+                </div>
+                
+                <div className="relative">
+                  <input 
+                    type="text" 
+                    placeholder="ค้นหาชื่อเกม / สินค้า..." 
+                    value={adminProductSearch}
+                    onChange={(e) => setAdminProductSearch(e.target.value)}
+                    className="pl-10 pr-4 py-2 bg-black/50 border border-white/10 rounded-xl text-white outline-none focus:border-yellow-500 w-full md:w-64"
+                  />
+                  <Search size={18} className="absolute left-3 top-2.5 text-gray-500" />
+                </div>
+              </div>
               
-              <div className="overflow-x-auto max-h-96 overflow-y-auto custom-scrollbar">
+              <div className="overflow-x-auto max-h-[500px] overflow-y-auto custom-scrollbar">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-white/10 text-gray-400 text-sm">
                       <th className="pb-3 px-2 font-medium">ชื่อเกม / สินค้า</th>
                       <th className="pb-3 px-2 font-medium">หมวดหมู่</th>
-                      <th className="pb-3 px-2 font-medium text-center">สถานะปัจจุบัน</th>
-                      <th className="pb-3 px-2 font-medium text-center">จัดการปักหมุด</th>
+                      <th className="pb-3 px-2 font-medium text-right">ราคา</th>
+                      <th className="pb-3 px-2 font-medium text-center">เปลี่ยนราคา</th>
+                      <th className="pb-3 px-2 font-medium text-center">ปักหมุด</th>
+                      <th className="pb-3 px-2 font-medium text-center">ลบสินค้า</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {products.map((p) => (
+                    {products
+                      .filter(p => 
+                        (p.name || '').toLowerCase().includes(adminProductSearch.toLowerCase()) ||
+                        (p.category || '').toLowerCase().includes(adminProductSearch.toLowerCase())
+                      )
+                      .map((p) => (
                       <tr key={p._id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
                         <td className="py-4 px-2 font-bold text-white flex items-center gap-3">
-                          {p.image && <img src={p.image} alt="" className="w-10 h-10 object-cover rounded-lg border border-white/10" />}
-                          <span>{p.name}</span>
+                          {p.image && <img src={p.image} alt="" className="w-10 h-10 object-cover rounded-lg border border-white/10 shrink-0" />}
+                          <div>
+                            <div>{p.name}</div>
+                            {p.isCustomPrice && (
+                              <span className="text-[10px] text-emerald-400 font-normal">🔒 ล็อคราคาแล้ว</span>
+                            )}
+                          </div>
                         </td>
-                        <td className="py-4 px-2 text-gray-400 text-sm">{p.category}</td>
-                        <td className="py-4 px-2 text-center">
-                          {p.isPinned ? (
-                            <span className="bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 px-3 py-1 rounded-full text-xs font-bold">
-                              ⭐ ปักหมุดอยู่
-                            </span>
-                          ) : (
-                            <span className="text-gray-500 text-xs">ปกติ</span>
-                          )}
+                        <td className="py-4 px-2 text-gray-400 text-sm whitespace-nowrap">{p.category}</td>
+                        <td className="py-4 px-2 text-right text-yellow-400 font-bold eng-num whitespace-nowrap">
+                          ฿{p.price}
                         </td>
-                        <td className="py-4 px-2 text-center">
+                        <td className="py-4 px-2 text-center whitespace-nowrap">
+                          <button 
+                            onClick={() => handleUpdatePrice(p._id, p.name, p.price)}
+                            className="smooth-btn bg-yellow-500/10 hover:bg-yellow-500 text-yellow-400 hover:text-black border border-yellow-500/20 px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5"
+                            title="แก้ไขราคา"
+                          >
+                            <Edit size={13} />
+                            <span>แก้ราคา</span>
+                          </button>
+                        </td>
+                        <td className="py-4 px-2 text-center whitespace-nowrap">
                           <button 
                             onClick={() => handleTogglePin(p._id, p.name)}
-                            className={`smooth-btn px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                            className={`smooth-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                               p.isPinned 
-                                ? 'bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500 hover:text-white' 
-                                : 'bg-yellow-500 text-black hover:bg-yellow-400 shadow-lg'
+                                ? 'bg-yellow-500 text-black shadow-lg' 
+                                : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10 hover:text-white'
                             }`}
                           >
-                            {p.isPinned ? 'ยกเลิกปักหมุด' : '⭐ ปักหมุดเกมนี้'}
+                            {p.isPinned ? '⭐ ปักหมุดแล้ว' : 'ปักหมุด'}
+                          </button>
+                        </td>
+                        <td className="py-4 px-2 text-center whitespace-nowrap">
+                          <button 
+                            onClick={() => handleDeleteProduct(p._id, p.name)}
+                            className="smooth-btn bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/20 px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5"
+                            title="ลบสินค้านี้"
+                          >
+                            <Trash2 size={13} />
+                            <span>ลบ</span>
                           </button>
                         </td>
                       </tr>
                     ))}
+                    {products.filter(p => 
+                      (p.name || '').toLowerCase().includes(adminProductSearch.toLowerCase()) ||
+                      (p.category || '').toLowerCase().includes(adminProductSearch.toLowerCase())
+                    ).length === 0 && (
+                      <tr>
+                        <td colSpan="6" className="text-center py-8 text-gray-500">ไม่พบรายการสินค้าที่ค้นหา</td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
             </div>
 
-              {/* ตารางรายชื่อผู้ใช้งาน */}
+            {/* ตารางรายชื่อผู้ใช้งาน */}
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
