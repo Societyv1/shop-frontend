@@ -1652,7 +1652,7 @@ const confirmRentalPurchase = async () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
                         <p className="font-bold text-xl text-white mb-1">{order.productName}</p>
-                        <p className="text-gray-500 text-sm eng-num">รหัสคำสั่งซื้อ: #{order._id}</p>
+                        <p className="text-gray-500 text-sm eng-num">รหัสคำสั่งซื้อ: #{order.orderCode || order._id}</p>
                       </div>
                       <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between">
                         <p className="text-yellow-400 font-black text-2xl eng-num">฿{order.price}</p>
@@ -1667,7 +1667,28 @@ const confirmRentalPurchase = async () => {
                         <Key size={16} className="text-yellow-400"/> สถานะการรับสินค้า
                       </h4>
                       
-                      {productType === 'admin_install' && (
+                      {productType === 'admin_install' && order.orderCode && (
+                        order.ticketClaimed ? (
+                          <div className="bg-black/60 p-6 rounded-xl border border-green-500/30 text-center flex flex-col items-center justify-center">
+                            <CheckCircle size={36} className="text-green-400 mb-3" />
+                            <p className="text-white font-bold text-lg mb-1">รับสินค้า &amp; รับยศผ่านเว็บ Ticket แล้ว</p>
+                            <p className="text-gray-400 text-sm mb-5">รหัสคำสั่งซื้อ #{order.orderCode} ถูกส่งมอบสินค้าและมอบยศ Discord เรียบร้อยแล้ว</p>
+                            <a href="https://web-ticket-five.vercel.app/login" target="_blank" rel="noreferrer" className="smooth-btn bg-green-600 hover:bg-green-500 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg flex items-center gap-2 w-fit mx-auto">
+                              เปิดหน้าเว็บ Ticket
+                            </a>
+                          </div>
+                        ) : (
+                          <div className="bg-black/60 p-6 rounded-xl border border-indigo-500/30 text-center flex flex-col items-center justify-center">
+                            <CheckCircle size={36} className="text-indigo-400 mb-3" />
+                            <p className="text-white font-bold text-lg mb-1">รับสินค้า &amp; รับยศอัตโนมัติผ่านเว็บ Ticket</p>
+                            <p className="text-gray-400 text-sm mb-5">กดปุ่มด้านล่างเพื่อเข้าสู่ระบบเว็บ Ticket จากนั้นระบบจะส่งสินค้าและมอบยศ Discord ให้อัตโนมัติทันที</p>
+                            <a href={`https://web-ticket-five.vercel.app/login?claim_order=${encodeURIComponent(order.orderCode)}`} target="_blank" rel="noreferrer" className="smooth-btn bg-[#5865F2] hover:bg-[#4752C4] text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg flex items-center gap-2 w-fit mx-auto">
+                              เข้าเว็บ Ticket เพื่อรับสินค้าอัตโนมัติ
+                            </a>
+                          </div>
+                        )
+                      )}
+                      {productType === 'admin_install' && !order.orderCode && (
                         <div className="bg-black/60 p-6 rounded-xl border border-white/5 text-center flex flex-col items-center justify-center">
                           <AlertCircle size={36} className="text-yellow-400 mb-3" />
                           <p className="text-white font-bold text-lg mb-1">สินค้านี้ต้องให้ Admin ติดตั้งให้</p>
