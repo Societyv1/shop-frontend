@@ -1598,7 +1598,7 @@ const confirmRentalPurchase = async () => {
                               showNotification('กรุณาเข้าสู่ระบบก่อนสั่งซื้อสินค้า', 'warning');
                             } else {
                               setCurrentPage('shop');
-                              product.badge === 'ไอดีเช่า' ? openRentalModal(product) : setShowBuyModal(product);
+                              handleBuy(product);
                             }
                           }}
                           className={`smooth-btn w-full py-2.5 rounded-xl bg-gradient-to-r ${theme.btn} text-white font-bold text-sm shadow-lg`}
