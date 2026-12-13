@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   LogOut, Wallet, ShoppingBag, User, 
   AlertCircle, CheckCircle, Clock, Key, Download, ArrowRight, 
-  Phone, MessageSquare, Video, Smartphone, ShieldCheck, PlusCircle,
+  MessageSquare, Video, Smartphone, ShieldCheck, PlusCircle,
   Search, Plus, Minus, RefreshCw, Trash2, Edit,
   Home, Sparkles, Zap, Shield, Headphones, ChevronDown, Flame, X, Menu
 } from 'lucide-react';
