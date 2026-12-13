@@ -350,6 +350,32 @@ useEffect(() => {
     return () => clearInterval(interval);
   }, []);
 
+  // 🛡️ ปิดคลิกขวาและคีย์ลัดเปิด Inspect / DevTools (F12, Ctrl+Shift+I/J/C, Ctrl+U)
+  useEffect(() => {
+    const handleContextMenu = (e) => {
+      e.preventDefault();
+    };
+    const handleKeyDown = (e) => {
+      const key = (e.key || '').toUpperCase();
+      if (
+        e.key === 'F12' ||
+        e.keyCode === 123 ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'J', 'C'].includes(key)) ||
+        ((e.ctrlKey || e.metaKey) && key === 'U')
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }
+    };
+    document.addEventListener('contextmenu', handleContextMenu);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('contextmenu', handleContextMenu);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
   const formatTimeAgo = (dateStr) => {
     if (!dateStr) return 'เมื่อสักครู่';
     const diffSec = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
