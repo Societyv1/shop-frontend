@@ -828,9 +828,9 @@ const confirmRentalPurchase = async () => {
   const globalStyles = `
     @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Poppins:wght@400;600;800;900&display=swap');
     :root {
-      --brand-primary: #ff5ca8;
-      --brand-secondary: #a855f7;
-      --brand-accent: #38bdf8;
+      --brand-primary: #f5c542;
+      --brand-secondary: #d4af37;
+      --brand-accent: #fbbf24;
       --brand-gold: #f5c542;
       --brand-mint: #34d399;
     }
@@ -839,7 +839,7 @@ const confirmRentalPurchase = async () => {
       padding: 0;
       font-family: 'Kanit', sans-serif;
       background-color: #040406;
-      color: #fdf4ff;
+      color: #f8fafc;
       overflow-x: hidden;
     }
     .font-poppins, h1, .eng-num { font-family: 'Poppins', 'JetBrains Mono', sans-serif; font-variant-numeric: tabular-nums; }
@@ -848,22 +848,22 @@ const confirmRentalPurchase = async () => {
     /* Ambient edge glows like gummyx.store */
     .ambient-bg {
       background:
-        radial-gradient(ellipse 45% 40% at 0% 15%, rgba(255, 92, 168, 0.14), transparent 70%),
-        radial-gradient(ellipse 45% 40% at 100% 25%, rgba(56, 189, 248, 0.12), transparent 70%),
-        radial-gradient(ellipse 50% 40% at 50% 95%, rgba(168, 85, 247, 0.12), transparent 70%),
+        radial-gradient(ellipse 45% 40% at 0% 15%, rgba(212, 175, 55, 0.14), transparent 70%),
+        radial-gradient(ellipse 45% 40% at 100% 25%, rgba(245, 158, 11, 0.10), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 50% 95%, rgba(212, 175, 55, 0.10), transparent 70%),
         #040406;
     }
 
     .brand-gradient-text {
-      background: linear-gradient(90deg, #ff4d9e 0%, #ff7eb9 38%, #a855f7 76%, #38bdf8 100%);
+      background: linear-gradient(90deg, #fef08a 0%, #f5c542 40%, #d4af37 75%, #b45309 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
-    .logo-glitch { position: relative; display: inline-block; transition: all 0.3s ease; }
-    .logo-glitch:hover { filter: drop-shadow(0 0 18px rgba(255, 92, 168, 0.55)); transform: scale(1.02); }
+    .logo-glitch { position: relative; display: inline-flex; align-items: center; transition: all 0.3s ease; }
+    .logo-glitch:hover { filter: drop-shadow(0 0 18px rgba(212, 175, 55, 0.55)); transform: scale(1.02); }
     .logo-shine {
-      background: linear-gradient(120deg, #fff 20%, #ff5ca8 45%, #a855f7 65%, #38bdf8 85%, #fff 100%);
+      background: linear-gradient(120deg, #fff 20%, #fde047 45%, #d4af37 68%, #f59e0b 85%, #fff 100%);
       background-size: 200% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -911,12 +911,12 @@ const confirmRentalPurchase = async () => {
     .gummy-nav-item.is-active {
       color: #fff;
       font-weight: 700;
-      background: linear-gradient(135deg, rgba(255, 92, 168, 0.22), rgba(168, 85, 247, 0.22));
-      border: 1px solid rgba(255, 92, 168, 0.35);
-      box-shadow: 0 0 16px rgba(255, 92, 168, 0.2);
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.20), rgba(245, 158, 11, 0.12));
+      border: 1px solid rgba(212, 175, 55, 0.38);
+      box-shadow: 0 0 16px rgba(212, 175, 55, 0.22);
     }
     .gummy-nav-item.is-active svg {
-      color: #ff5ca8;
+      color: #f5c542;
     }
 
     /* Hero Video / GIF Stage */
@@ -928,7 +928,7 @@ const confirmRentalPurchase = async () => {
       position: absolute;
       inset: -12px;
       border-radius: 32px;
-      background: linear-gradient(90deg, rgba(255, 92, 168, 0.35), rgba(168, 85, 247, 0.3), rgba(56, 189, 248, 0.35));
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.38), rgba(168, 85, 247, 0.3), rgba(56, 189, 248, 0.35));
       filter: blur(28px);
       opacity: 0.55;
       z-index: 0;
@@ -946,12 +946,12 @@ const confirmRentalPurchase = async () => {
     }
     .rank1-hero-banner-wrap:hover {
       transform: translateY(-2px);
-      border-color: rgba(255, 92, 168, 0.45);
+      border-color: rgba(212, 175, 55, 0.5);
     }
     .rank1-hero-sheen {
       position: absolute;
       inset: 0;
-      background: linear-gradient(115deg, rgba(255,255,255,0.08) 0%, transparent 35%, transparent 65%, rgba(255,92,168,0.06) 100%);
+      background: linear-gradient(115deg, rgba(255,255,255,0.08) 0%, transparent 35%, transparent 65%, rgba(212,175,55,0.07) 100%);
       pointer-events: none;
       z-index: 2;
     }
@@ -983,8 +983,8 @@ const confirmRentalPurchase = async () => {
     .smooth-hover { transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1); }
     .smooth-hover:hover {
       transform: translateY(-4px);
-      border-color: rgba(255, 92, 168, 0.4);
-      box-shadow: 0 18px 38px -12px rgba(255, 92, 168, 0.2);
+      border-color: rgba(212, 175, 55, 0.45);
+      box-shadow: 0 18px 38px -12px rgba(212, 175, 55, 0.22);
     }
     .smooth-btn { transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1); }
     .smooth-btn:hover { transform: translateY(-2px); }
@@ -1005,9 +1005,9 @@ const confirmRentalPurchase = async () => {
     }
     .nav-btn.active {
       color: #fff;
-      background: linear-gradient(135deg, rgba(255, 92, 168, 0.22), rgba(168, 85, 247, 0.22));
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.20), rgba(245, 158, 11, 0.12));
       font-weight: 700;
-      border: 1px solid rgba(255, 92, 168, 0.35);
+      border: 1px solid rgba(212, 175, 55, 0.38);
     }
     .nav-btn:hover:not(.active) {
       color: #fff;
@@ -1023,7 +1023,7 @@ const confirmRentalPurchase = async () => {
     }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,92,168,0.3); border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.35); border-radius: 9999px; }
   `;
 
   if (currentPage === 'auth' && !user) {
@@ -1245,10 +1245,10 @@ const confirmRentalPurchase = async () => {
   ];
 
   const cardThemeColors = [
-    { btn: 'from-pink-500 to-rose-500 shadow-pink-500/25', pill: 'bg-pink-500/15 text-pink-400 border-pink-500/30', border: 'hover:border-pink-500/50' },
-    { btn: 'from-sky-400 to-blue-500 shadow-sky-500/25', pill: 'bg-sky-500/15 text-sky-400 border-sky-500/30', border: 'hover:border-sky-500/50' },
-    { btn: 'from-purple-500 to-violet-600 shadow-purple-500/25', pill: 'bg-purple-500/15 text-purple-400 border-purple-500/30', border: 'hover:border-purple-500/50' },
-    { btn: 'from-amber-400 to-orange-500 shadow-amber-500/25 text-black', pill: 'bg-amber-500/15 text-amber-400 border-amber-500/30', border: 'hover:border-amber-500/50' }
+    { btn: 'from-yellow-300 via-yellow-500 to-amber-600 shadow-yellow-500/25 text-black', pill: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/35', border: 'hover:border-yellow-500/55' },
+    { btn: 'from-amber-300 via-amber-500 to-yellow-600 shadow-amber-500/25 text-black', pill: 'bg-amber-500/15 text-amber-300 border-amber-500/35', border: 'hover:border-amber-400/55' },
+    { btn: 'from-yellow-200 via-yellow-400 to-amber-500 shadow-yellow-400/25 text-black', pill: 'bg-yellow-400/15 text-yellow-300 border-yellow-400/35', border: 'hover:border-yellow-400/55' },
+    { btn: 'from-amber-400 via-yellow-500 to-amber-700 shadow-amber-500/25 text-black', pill: 'bg-amber-500/15 text-amber-400 border-amber-500/35', border: 'hover:border-amber-500/55' }
   ];
 
   return (
@@ -1262,12 +1262,12 @@ const confirmRentalPurchase = async () => {
           
           {/* Left: Logo */}
           <div className="logo-glitch group cursor-pointer flex items-center gap-2.5 shrink-0" onClick={() => setCurrentPage('landing')}>
-            <img src="/logo.png" alt="SOCIETYxSHOP" onError={(e) => { e.target.style.display = 'none'; }} className="w-9 h-9 rounded-xl object-cover border border-pink-500/30 shadow-[0_0_15px_rgba(255,92,168,0.3)]" />
+            <img src="/logo.png" alt="SOCIETYxSHOP" onError={(e) => { e.target.style.display = 'none'; }} className="w-9 h-9 rounded-xl object-cover border border-yellow-500/35 shadow-[0_0_15px_rgba(212,175,55,0.35)]" />
             <div>
               <h1 className="text-xl md:text-2xl font-black tracking-wider logo-shine uppercase font-poppins leading-none">
                 SOCIETY<span className="text-white">×</span>SHOP
               </h1>
-              <span className="text-[10px] text-pink-400/80 tracking-widest font-semibold hidden sm:block">PREMIUM DIGITAL STORE</span>
+              <span className="text-[10px] text-yellow-400/80 tracking-widest font-semibold hidden sm:block">PREMIUM DIGITAL STORE</span>
             </div>
           </div>
 
@@ -1314,7 +1314,7 @@ const confirmRentalPurchase = async () => {
                 </button>
                 <button
                   onClick={() => { setIsGuest(false); setAuthMode('signup'); setCurrentPage('auth'); }}
-                  className="smooth-btn px-4 md:px-5 py-2 rounded-full bg-gradient-to-r from-[#ff4d9e] via-[#a855f7] to-[#38bdf8] text-white text-xs md:text-sm font-bold shadow-[0_0_20px_rgba(255,92,168,0.4)]"
+                  className="smooth-btn px-4 md:px-5 py-2 rounded-full bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black text-xs md:text-sm font-bold shadow-[0_0_20px_rgba(212,175,55,0.35)]"
                 >
                   สมัครสมาชิก
                 </button>
@@ -1323,14 +1323,14 @@ const confirmRentalPurchase = async () => {
               <>
                 <button
                   onClick={() => setCurrentPage('profile')}
-                  className="hidden sm:flex items-center gap-2.5 bg-[#0f1017] border border-white/10 hover:border-pink-500/40 rounded-full pl-3 pr-4 py-1.5 transition-all"
+                  className="hidden sm:flex items-center gap-2.5 bg-[#0f1017] border border-white/10 hover:border-yellow-500/45 rounded-full pl-3 pr-4 py-1.5 transition-all"
                 >
-                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-pink-500 to-purple-600 flex items-center justify-center text-xs font-black">
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-yellow-400 to-amber-600 flex items-center justify-center text-xs font-black">
                     {user?.username?.charAt(0).toUpperCase()}
                   </div>
                   <div className="text-left">
                     <span className="text-[10px] text-gray-400 block leading-none">{user?.username}</span>
-                    <span className="text-pink-400 font-bold font-mono-num text-xs leading-tight">฿{user?.balance.toFixed(2)}</span>
+                    <span className="text-yellow-400 font-bold font-mono-num text-xs leading-tight">฿{user?.balance.toFixed(2)}</span>
                   </div>
                 </button>
                 <button
@@ -1406,50 +1406,31 @@ const confirmRentalPurchase = async () => {
                   />
                 )}
                 <div className="rank1-hero-sheen"></div>
-
-                {/* Subtle Dark Gradient + Floating Brand Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-black/60 z-[3] flex flex-col items-center justify-center text-center px-6">
-                  <div className="inline-flex items-center gap-2 bg-black/60 border border-pink-500/40 px-4 py-1 rounded-full text-[11px] md:text-xs font-bold text-pink-300 mb-3 backdrop-blur-md shadow-lg">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    ⭐ บริการจำหน่ายโปรแกรม & เกมคุณภาพสูง อัตโนมัติ 24 ชม.
-                  </div>
-                  <h2 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-wider font-poppins drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
-                    <span className="brand-gradient-text">SOCIETY</span><span className="text-white">×SHOP</span>
-                  </h2>
-                  <p className="text-xs sm:text-sm md:text-base text-gray-200 mt-2 max-w-xl drop-shadow">
-                    มาโคร PUBG • จูนคอม FiveM • คีย์ CMD • เกม Steam แท้ ราคาจับต้องได้
-                  </p>
-                  <div className="mt-4 flex items-center gap-3">
-                    <span className="smooth-btn px-5 py-2 rounded-full bg-gradient-to-r from-[#ff4d9e] via-[#a855f7] to-[#38bdf8] text-white text-xs md:text-sm font-bold shadow-[0_0_20px_rgba(255,92,168,0.45)] flex items-center gap-1.5 group-hover:scale-105 transition-transform">
-                      เข้าร้านค้าเลย <ArrowRight size={15} />
-                    </span>
-                  </div>
-                </div>
               </div>
             </section>
 
             {/* 2. 4-Column KPI Stat Strip */}
             <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-pink-500/20 hover:border-pink-500/40 transition-all">
+              <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-yellow-500/20 hover:border-yellow-500/45 transition-all">
                 <div className="flex items-center gap-2.5 mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-pink-400">
+                  <div className="w-8 h-8 rounded-lg bg-yellow-500/15 border border-yellow-500/35 flex items-center justify-center text-yellow-400">
                     <User size={16} />
                   </div>
                   <span className="text-xs text-gray-400 font-medium">ผู้ใช้งานทั้งหมด</span>
                 </div>
-                <div className="text-2xl md:text-3xl font-black text-pink-400 font-mono-num">600+ <span className="text-xs text-gray-400 font-sans font-normal">คน</span></div>
-                <User size={64} className="absolute -right-3 -bottom-3 text-pink-500/5 pointer-events-none" />
+                <div className="text-2xl md:text-3xl font-black text-yellow-400 font-mono-num">600+ <span className="text-xs text-gray-400 font-sans font-normal">คน</span></div>
+                <User size={64} className="absolute -right-3 -bottom-3 text-yellow-500/5 pointer-events-none" />
               </div>
 
-              <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-sky-500/20 hover:border-sky-500/40 transition-all">
+              <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-amber-500/20 hover:border-amber-400/45 transition-all">
                 <div className="flex items-center gap-2.5 mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+                  <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300">
                     <ShoppingBag size={16} />
                   </div>
                   <span className="text-xs text-gray-400 font-medium">สินค้าในร้าน</span>
                 </div>
-                <div className="text-2xl md:text-3xl font-black text-sky-400 font-mono-num">{products.length || 8} <span className="text-xs text-gray-400 font-sans font-normal">รายการ</span></div>
-                <ShoppingBag size={64} className="absolute -right-3 -bottom-3 text-sky-500/5 pointer-events-none" />
+                <div className="text-2xl md:text-3xl font-black text-amber-300 font-mono-num">{products.length || 8} <span className="text-xs text-gray-400 font-sans font-normal">รายการ</span></div>
+                <ShoppingBag size={64} className="absolute -right-3 -bottom-3 text-amber-500/5 pointer-events-none" />
               </div>
 
               <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-amber-500/20 hover:border-amber-500/40 transition-all">
@@ -1463,15 +1444,15 @@ const confirmRentalPurchase = async () => {
                 <Key size={64} className="absolute -right-3 -bottom-3 text-amber-500/5 pointer-events-none" />
               </div>
 
-              <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-purple-500/20 hover:border-purple-500/40 transition-all">
+              <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-yellow-500/20 hover:border-yellow-500/45 transition-all">
                 <div className="flex items-center gap-2.5 mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                  <div className="w-8 h-8 rounded-lg bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-300">
                     <Flame size={16} />
                   </div>
                   <span className="text-xs text-gray-400 font-medium">ยอดขายแล้วทั้งหมด</span>
                 </div>
-                <div className="text-2xl md:text-3xl font-black text-purple-400 font-mono-num">{totalSoldAll || 180}+ <span className="text-xs text-gray-400 font-sans font-normal">ชิ้น</span></div>
-                <Flame size={64} className="absolute -right-3 -bottom-3 text-purple-500/5 pointer-events-none" />
+                <div className="text-2xl md:text-3xl font-black text-yellow-300 font-mono-num">{totalSoldAll || 180}+ <span className="text-xs text-gray-400 font-sans font-normal">ชิ้น</span></div>
+                <Flame size={64} className="absolute -right-3 -bottom-3 text-yellow-500/5 pointer-events-none" />
               </div>
             </section>
 
@@ -1479,13 +1460,13 @@ const confirmRentalPurchase = async () => {
             <section className="glass-panel rounded-3xl p-4 md:p-5 border border-white/10">
               <div className="flex items-center justify-between mb-3 px-1">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-pink-500 to-purple-600 flex items-center justify-center text-white">
+                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-600 flex items-center justify-center text-white">
                     <ShoppingBag size={14} />
                   </div>
                   <span className="font-bold text-sm md:text-base text-white">สินค้าที่ซื้อล่าสุด</span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 bg-purple-500/15 border border-purple-500/30 text-purple-300 px-3 py-1 rounded-full text-[11px] font-bold">
-                  <span className="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
+                <div className="inline-flex items-center gap-1.5 bg-yellow-500/15 border border-yellow-500/35 text-yellow-300 px-3 py-1 rounded-full text-[11px] font-bold">
+                  <span className="w-2 h-2 rounded-full bg-yellow-400 animate-ping"></span>
                   LIVE
                 </div>
               </div>
@@ -1496,7 +1477,7 @@ const confirmRentalPurchase = async () => {
                     <div
                       key={idx}
                       onClick={() => setCurrentPage('shop')}
-                      className="cursor-pointer w-[270px] shrink-0 bg-[#0c0d14] border border-white/10 hover:border-pink-500/40 rounded-2xl p-3 flex items-center gap-3 transition-all"
+                      className="cursor-pointer w-[270px] shrink-0 bg-[#0c0d14] border border-white/10 hover:border-yellow-500/45 rounded-2xl p-3 flex items-center gap-3 transition-all"
                     >
                       <img
                         src={item.image || '/images/5.jpg'}
@@ -1507,12 +1488,12 @@ const confirmRentalPurchase = async () => {
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-bold text-white truncate">{item.productName}</p>
                         <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[10px] bg-pink-500/15 text-pink-300 px-2 py-0.5 rounded-full font-semibold">♥ {item.buyerName}</span>
+                          <span className="text-[10px] bg-yellow-500/15 text-yellow-300 px-2 py-0.5 rounded-full font-semibold">♥ {item.buyerName}</span>
                           <span className="text-[10px] text-gray-500 truncate">{item.time}</span>
                         </div>
                         <div className="flex items-center justify-between mt-1.5">
-                          <span className="text-[10px] bg-gradient-to-r from-pink-500 to-purple-500 text-white px-2 py-0.5 rounded-full font-bold">{item.tag}</span>
-                          <span className="text-[10px] text-sky-400 font-semibold">ดูสินค้า →</span>
+                          <span className="text-[10px] bg-gradient-to-r from-yellow-400 to-amber-500 text-black px-2 py-0.5 rounded-full font-bold">{item.tag}</span>
+                          <span className="text-[10px] text-yellow-400 font-semibold">ดูสินค้า →</span>
                         </div>
                       </div>
                     </div>
@@ -1525,7 +1506,7 @@ const confirmRentalPurchase = async () => {
             <section>
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-1.5 h-8 rounded-full bg-gradient-to-b from-pink-500 to-purple-600"></div>
+                  <div className="w-1.5 h-8 rounded-full bg-gradient-to-b from-yellow-400 to-amber-600"></div>
                   <div>
                     <h3 className="text-xl md:text-2xl font-black text-white">สินค้าแนะนำยอดนิยม</h3>
                     <p className="text-xs text-gray-400">พบ {products.length} รายการในระบบ • เลือกสินค้าที่สนใจได้เลย</p>
@@ -1533,7 +1514,7 @@ const confirmRentalPurchase = async () => {
                 </div>
                 <button
                   onClick={() => setCurrentPage('shop')}
-                  className="text-xs md:text-sm font-bold text-pink-400 hover:text-pink-300 flex items-center gap-1 transition-colors"
+                  className="text-xs md:text-sm font-bold text-yellow-400 hover:text-yellow-300 flex items-center gap-1 transition-colors"
                 >
                   ดูทั้งหมด <ArrowRight size={15} />
                 </button>
@@ -1566,7 +1547,7 @@ const confirmRentalPurchase = async () => {
                           <span className="text-xs font-black tracking-wider brand-gradient-text font-poppins">SOCIETY×SHOP</span>
                           <button
                             onClick={() => setCurrentPage('shop')}
-                            className="px-4 py-1.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg"
+                            className="px-4 py-1.5 rounded-full bg-yellow-500 hover:bg-yellow-400 text-black text-xs font-bold shadow-lg"
                           >
                             ดูรายละเอียด →
                           </button>
@@ -1601,7 +1582,7 @@ const confirmRentalPurchase = async () => {
                               handleBuy(product);
                             }
                           }}
-                          className={`smooth-btn w-full py-2.5 rounded-xl bg-gradient-to-r ${theme.btn} text-white font-bold text-sm shadow-lg`}
+                          className={`smooth-btn w-full py-2.5 rounded-xl bg-gradient-to-r ${theme.btn} font-bold text-sm shadow-lg`}
                         >
                           สั่งซื้อสินค้า
                         </button>
@@ -1615,19 +1596,19 @@ const confirmRentalPurchase = async () => {
             {/* 5. Why Choose Us */}
             <section className="space-y-6">
               <div className="flex items-center gap-4">
-                <img src="/logo.png" alt="Mascot" onError={(e) => { e.target.style.display = 'none'; }} className="w-12 h-12 rounded-2xl object-cover mascot-bob border border-pink-500/30" />
+                <img src="/logo.png" alt="Mascot" onError={(e) => { e.target.style.display = 'none'; }} className="w-12 h-12 rounded-2xl object-cover mascot-bob border border-yellow-500/35" />
                 <div className="flex-1">
                   <div className="flex items-center gap-3">
                     <h3 className="text-xl md:text-2xl font-black text-white whitespace-nowrap">ทำไมต้องเลือก SOCIETY×SHOP</h3>
-                    <div className="h-[2px] flex-1 bg-gradient-to-r from-pink-500 via-purple-500 to-sky-400 rounded-full opacity-60 hidden sm:block"></div>
+                    <div className="h-[2px] flex-1 bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 rounded-full opacity-60 hidden sm:block"></div>
                   </div>
-                  <p className="text-[11px] uppercase tracking-[0.2em] text-pink-400 font-bold mt-0.5">WHY CHOOSE US</p>
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-yellow-400 font-bold mt-0.5">WHY CHOOSE US</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="glass-panel rounded-2xl p-5 border border-white/10 hover:border-pink-500/30 transition-all">
-                  <div className="w-12 h-12 rounded-2xl bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-pink-400 mb-4">
+                <div className="glass-panel rounded-2xl p-5 border border-white/10 hover:border-yellow-500/35 transition-all">
+                  <div className="w-12 h-12 rounded-2xl bg-yellow-500/15 border border-yellow-500/35 flex items-center justify-center text-yellow-400 mb-4">
                     <ShoppingBag size={22} />
                   </div>
                   <h4 className="font-bold text-white text-base mb-1.5">สินค้าครบจบในที่เดียว</h4>
@@ -1642,16 +1623,16 @@ const confirmRentalPurchase = async () => {
                   <p className="text-xs text-gray-400 leading-relaxed">ชำระเงินผ่าน PromptPay ตรวจสลิปไว รับคีย์หรือรหัสผ่านบนหน้าเว็บทันทีไม่ต้องรอแอดมิน</p>
                 </div>
 
-                <div className="glass-panel rounded-2xl p-5 border border-white/10 hover:border-sky-500/30 transition-all">
-                  <div className="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 mb-4">
+                <div className="glass-panel rounded-2xl p-5 border border-white/10 hover:border-yellow-500/35 transition-all">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 mb-4">
                     <Shield size={22} />
                   </div>
                   <h4 className="font-bold text-white text-base mb-1.5">ปลอดภัย มั่นใจได้ 100%</h4>
                   <p className="text-xs text-gray-400 leading-relaxed">ประวัติการสั่งซื้อและการเติมเงินถูกบันทึกในระบบ พร้อมรีวิวจากลูกค้าจริงในร้านกว่า 600+ คน</p>
                 </div>
 
-                <div className="glass-panel rounded-2xl p-5 border border-white/10 hover:border-purple-500/30 transition-all">
-                  <div className="w-12 h-12 rounded-2xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-4">
+                <div className="glass-panel rounded-2xl p-5 border border-white/10 hover:border-yellow-500/35 transition-all">
+                  <div className="w-12 h-12 rounded-2xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-300 mb-4">
                     <Headphones size={22} />
                   </div>
                   <h4 className="font-bold text-white text-base mb-1.5">ทีมงานดูแลตลอดเวลา</h4>
@@ -1663,7 +1644,7 @@ const confirmRentalPurchase = async () => {
             {/* 6. FAQ Accordion */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-4 space-y-2">
-                <span className="text-xs font-bold uppercase tracking-widest text-pink-400">FAQ</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-yellow-400">FAQ</span>
                 <h3 className="text-2xl md:text-3xl font-black text-white">คำถามที่พบบ่อย</h3>
                 <p className="text-sm text-gray-400">รวมคำตอบสำหรับข้อสงสัยยอดฮิต หรือติดต่อทีมงาน Discord ได้ตลอด 24 ชม.</p>
               </div>
@@ -1676,7 +1657,7 @@ const confirmRentalPurchase = async () => {
                       className="w-full flex items-center justify-between text-left gap-4"
                     >
                       <span className="font-bold text-white text-sm md:text-base">{faq.q}</span>
-                      <span className={`w-7 h-7 rounded-full bg-pink-500/15 border border-pink-500/30 text-pink-400 flex items-center justify-center shrink-0 transition-transform ${openFaq === idx ? 'rotate-180' : ''}`}>
+                      <span className={`w-7 h-7 rounded-full bg-yellow-500/15 border border-yellow-500/35 text-yellow-400 flex items-center justify-center shrink-0 transition-transform ${openFaq === idx ? 'rotate-180' : ''}`}>
                         <ChevronDown size={15} />
                       </span>
                     </button>
@@ -1689,7 +1670,7 @@ const confirmRentalPurchase = async () => {
             </section>
 
             {/* 7. Pre-Footer CTA Banner */}
-            <section className="rounded-3xl p-8 md:p-14 text-center relative overflow-hidden border border-white/10 bg-gradient-to-r from-pink-950/40 via-[#0d0d16] to-sky-950/40">
+            <section className="rounded-3xl p-8 md:p-14 text-center relative overflow-hidden border border-white/10 bg-gradient-to-r from-yellow-950/35 via-[#0d0b07] to-amber-950/30">
               <div className="relative z-10 max-w-2xl mx-auto space-y-4">
                 <h3 className="text-2xl md:text-4xl font-black text-white">
                   สินค้าและคีย์ของคุณ <span className="brand-gradient-text">พร้อมส่งแล้ว</span>
@@ -1697,7 +1678,7 @@ const confirmRentalPurchase = async () => {
                 <p className="text-sm text-gray-400">เลือกซื้อสินค้าคุณภาพจาก SOCIETY×SHOP ได้ทันทีตลอด 24 ชั่วโมง</p>
                 <button
                   onClick={() => setCurrentPage('shop')}
-                  className="smooth-btn inline-flex items-center gap-2 px-7 py-3 rounded-full bg-gradient-to-r from-[#ff4d9e] via-[#a855f7] to-[#38bdf8] text-white font-bold text-sm shadow-[0_0_25px_rgba(255,92,168,0.45)]"
+                  className="smooth-btn inline-flex items-center gap-2 px-7 py-3 rounded-full bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black font-bold text-sm shadow-[0_0_25px_rgba(212,175,55,0.4)]"
                 >
                   เข้าร้านค้าเลย <ArrowRight size={16} />
                 </button>
@@ -1961,7 +1942,7 @@ const confirmRentalPurchase = async () => {
                  <p className="text-gray-400 text-sm">แจ้งปัญหา เปิดทิคเก็ต พูดคุยกับแอดมิน</p>
               </a>
               <a href={STORE_LINKS.tiktok} target="_blank" rel="noreferrer" className="glass-panel rounded-3xl p-8 flex flex-col items-center justify-center text-center smooth-hover border-white/5 hover:border-pink-500/50 group">
-                 <div className="w-20 h-20 bg-pink-500/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-pink-500 transition-colors">
+                 <div className="w-20 h-20 bg-yellow-500/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-yellow-400 transition-colors">
                    <Smartphone size={36} className="text-pink-500 group-hover:text-white" />
                  </div>
                  <h3 className="text-2xl font-bold text-white mb-2">TikTok</h3>
@@ -2928,8 +2909,8 @@ const confirmRentalPurchase = async () => {
         <div className="max-w-[1320px] mx-auto px-6 py-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2">
-              <span className="w-8 h-1 rounded-full bg-gradient-to-r from-pink-500 to-purple-500"></span>
-              <span className="text-[11px] font-bold uppercase tracking-widest text-purple-400">CONTACT US</span>
+              <span className="w-8 h-1 rounded-full bg-gradient-to-r from-yellow-400 to-amber-500"></span>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-yellow-400">CONTACT US</span>
             </div>
             <h3 className="text-2xl md:text-3xl font-black text-white leading-tight">
               มีคำถามเพิ่มเติม?<br />
@@ -2938,7 +2919,7 @@ const confirmRentalPurchase = async () => {
             <p className="text-xs text-gray-400 max-w-sm">ทีมงาน SOCIETY×SHOP พร้อมดูแลและช่วยเหลือผ่าน Discord และช่องทางติดต่อตลอดเวลา</p>
           </div>
 
-          <div className="w-full md:w-[300px] bg-[#0e0c18] border border-purple-500/25 rounded-2xl p-5 space-y-4 shadow-xl">
+          <div className="w-full md:w-[300px] bg-[#0e0c08] border border-yellow-500/25 rounded-2xl p-5 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-[#5865F2]/20 border border-[#5865F2]/40 flex items-center justify-center text-[#7289da]">
@@ -2956,7 +2937,7 @@ const confirmRentalPurchase = async () => {
               href={STORE_LINKS.discord}
               target="_blank"
               rel="noreferrer"
-              className="smooth-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-[#5865F2] to-purple-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg"
+              className="smooth-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-600 text-black font-bold text-xs flex items-center justify-center gap-2 shadow-lg"
             >
               เข้าร่วม Discord ของร้าน →
             </a>
@@ -2973,8 +2954,8 @@ const confirmRentalPurchase = async () => {
               <button onClick={() => setShowTermsModal(true)} className="hover:text-white transition-colors">Terms of Service</button>
             </div>
             <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 text-pink-400 font-bold">
-                <span className="w-2 h-2 rounded-full bg-pink-500 animate-pulse"></span> ONLINE
+              <span className="inline-flex items-center gap-1.5 text-yellow-400 font-bold">
+                <span className="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span> ONLINE
               </span>
               <span>SOCIETY×SHOP ♥</span>
               <span>© 2026</span>
@@ -2985,25 +2966,25 @@ const confirmRentalPurchase = async () => {
 
       {/* 📱 Mobile Fixed Bottom Navigation */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-[#0a0a10]/95 backdrop-blur-xl border-t border-white/10 px-2 py-2 flex items-center justify-around">
-        <button onClick={() => setCurrentPage('landing')} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'landing' ? 'text-pink-400 bg-pink-500/10' : 'text-gray-400'}`}>
+        <button onClick={() => setCurrentPage('landing')} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'landing' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
           <Home size={18} /> หน้าหลัก
         </button>
-        <button onClick={() => setCurrentPage('shop')} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'shop' ? 'text-pink-400 bg-pink-500/10' : 'text-gray-400'}`}>
+        <button onClick={() => setCurrentPage('shop')} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'shop' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
           <ShoppingBag size={18} /> ร้านค้า
         </button>
-        <button onClick={() => { if (activeIsGuest) { setAuthMode('login'); setCurrentPage('auth'); } else { setCurrentPage('refill'); loadRefillHistory(); } }} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'refill' ? 'text-pink-400 bg-pink-500/10' : 'text-gray-400'}`}>
+        <button onClick={() => { if (activeIsGuest) { setAuthMode('login'); setCurrentPage('auth'); } else { setCurrentPage('refill'); loadRefillHistory(); } }} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'refill' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
           <Wallet size={18} /> เติมเงิน
         </button>
-        <button onClick={() => { if (activeIsGuest) { setAuthMode('login'); setCurrentPage('auth'); } else { setCurrentPage('orders'); loadOrders(); } }} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'orders' ? 'text-pink-400 bg-pink-500/10' : 'text-gray-400'}`}>
+        <button onClick={() => { if (activeIsGuest) { setAuthMode('login'); setCurrentPage('auth'); } else { setCurrentPage('orders'); loadOrders(); } }} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'orders' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
           <Clock size={18} /> ประวัติ
         </button>
       </nav>
 
       {/* 🔥 Floating Bottom-Right HOTSALE Widget (สไตล์ Gummyx.store) */}
       {showHotsale && currentHotsale && currentPage === 'landing' && (
-        <div className="hidden md:block fixed bottom-5 right-5 z-40 w-[210px] bg-[#0c0c14]/95 backdrop-blur-xl border border-pink-500/35 rounded-2xl p-3 shadow-[0_10px_35px_rgba(255,92,168,0.22)] fade-in">
+        <div className="hidden md:block fixed bottom-5 right-5 z-40 w-[210px] bg-[#0c0c14]/95 backdrop-blur-xl border border-yellow-500/35 rounded-2xl p-3 shadow-[0_10px_35px_rgba(212,175,55,0.22)] fade-in">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black bg-gradient-to-r from-pink-500 to-purple-500 text-white px-2.5 py-0.5 rounded-full">
+            <span className="text-[10px] font-black bg-gradient-to-r from-yellow-400 to-amber-500 text-black px-2.5 py-0.5 rounded-full">
               ♥ HOTSALE
             </span>
             <button onClick={() => setShowHotsale(false)} className="text-gray-400 hover:text-white text-xs p-0.5">
@@ -3018,11 +2999,11 @@ const confirmRentalPurchase = async () => {
               </span>
             </div>
             <p className="text-xs font-bold text-white truncate">{currentHotsale.name}</p>
-            <p className="text-sm font-black text-pink-400 font-mono-num">฿{currentHotsale.price.toFixed(2)}</p>
+            <p className="text-sm font-black text-yellow-400 font-mono-num">฿{currentHotsale.price.toFixed(2)}</p>
           </div>
           <div className="flex items-center justify-center gap-1 mt-2">
             {hotsalePool.map((_, i) => (
-              <span key={i} className={`h-1 rounded-full transition-all ${(hotsaleIdx % hotsalePool.length) === i ? 'w-4 bg-pink-500' : 'w-1.5 bg-white/20'}`}></span>
+              <span key={i} className={`h-1 rounded-full transition-all ${(hotsaleIdx % hotsalePool.length) === i ? 'w-4 bg-yellow-400' : 'w-1.5 bg-white/20'}`}></span>
             ))}
           </div>
         </div>
