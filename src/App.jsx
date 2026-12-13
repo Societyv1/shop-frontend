@@ -256,12 +256,10 @@ useEffect(() => {
   const [hotsaleIdx, setHotsaleIdx] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [videoError, setVideoError] = useState(false);
-  const [liveMarquee, setLiveMarquee] = useState([
-    { productName: 'Macro ALLMOUSE', buyerName: 'Ta***M', time: '2 นาทีที่แล้ว', image: '/images/2.gif', tag: 'ซื้อแล้ว' },
-    { productName: 'Special Pack', buyerName: 'Ba***9', time: '11 นาทีที่แล้ว', image: '/images/3.jpg', tag: 'ซื้อแล้ว' },
-    { productName: 'CMD SOCIETY', buyerName: 'Kx***7', time: '24 นาทีที่แล้ว', image: '/images/5.jpg', tag: 'ซื้อแล้ว' },
-    { productName: 'Fast Loot', buyerName: 'No***2', time: '43 นาทีที่แล้ว', image: '/images/1.gif', tag: 'ซื้อแล้ว' }
-  ]);
+  const [liveMarquee, setLiveMarquee] = useState([]);
+  const [discordWidget, setDiscordWidget] = useState(null);
+  // ใส่ Discord Server (Guild) ID ของร้านเพื่อดึงจำนวนและรายชื่อคนออนไลน์จริงอัตโนมัติ (ต้องเปิด Server Settings -> Widget ก่อน)
+  const DISCORD_GUILD_ID = '';
 
   const [adminStats, setAdminStats] = useState(null);
   const [adminUsers, setAdminUsers] = useState([]); 
@@ -306,6 +304,8 @@ useEffect(() => {
     loadProducts();
     checkAuth();
     loadAnnouncements();
+    loadRecentOrders();
+    loadDiscordWidget();
 
     socket.on('productSold', (data) => {
       setProducts((prevProducts) =>
@@ -348,6 +348,46 @@ useEffect(() => {
     }, 5500);
     return () => clearInterval(interval);
   }, []);
+
+  const formatTimeAgo = (dateStr) => {
+    if (!dateStr) return 'เมื่อสักครู่';
+    const diffSec = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+    if (diffSec < 60) return 'เมื่อสักครู่';
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)} นาทีที่แล้ว`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} ชม.ที่แล้ว`;
+    return `${Math.floor(diffSec / 86400)} วันที่แล้ว`;
+  };
+
+  const loadRecentOrders = async () => {
+    try {
+      const res = await fetch(`${API_URL}/recent-orders`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          setLiveMarquee(
+            data.map(item => ({
+              productName: item.productName,
+              buyerName: item.buyerName,
+              time: formatTimeAgo(item.createdAt),
+              image: item.image || '/images/5.jpg',
+              tag: item.tag || 'ซื้อแล้ว'
+            }))
+          );
+        }
+      }
+    } catch (err) {}
+  };
+
+  const loadDiscordWidget = async () => {
+    if (!DISCORD_GUILD_ID) return;
+    try {
+      const res = await fetch(`https://discord.com/api/guilds/${DISCORD_GUILD_ID}/widget.json`);
+      if (res.ok) {
+        const data = await res.json();
+        setDiscordWidget(data);
+      }
+    } catch (err) {}
+  };
 
   const checkAuth = async () => {
     const token = localStorage.getItem('token');
@@ -924,13 +964,13 @@ const confirmRentalPurchase = async () => {
     .rank1-hero-stage {
       position: relative;
       width: 100%;
-      perspective: 1400px;
+      perspective: 1800px;
     }
     .rank1-hero-glow {
       position: absolute;
       inset: -12px;
       border-radius: 32px;
-      background: linear-gradient(90deg, rgba(212, 175, 55, 0.38), rgba(168, 85, 247, 0.3), rgba(56, 189, 248, 0.35));
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.28), rgba(245, 197, 66, 0.22), rgba(180, 83, 9, 0.26));
       filter: blur(28px);
       opacity: 0.55;
       z-index: 0;
@@ -1243,8 +1283,8 @@ const confirmRentalPurchase = async () => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
-    const rotateY = (x - 0.5) * 16; // mouse right -> right side presses down/away
-    const rotateX = (0.5 - y) * 14; // mouse top -> top presses down/away, bottom -> bottom presses down/away
+    const rotateY = (x - 0.5) * 5; // subtle right/left press (±2.5°)
+    const rotateX = (0.5 - y) * 4; // subtle top/bottom press (±2°)
     setHeroTilt({
       rotateX,
       rotateY,
@@ -1418,7 +1458,7 @@ const confirmRentalPurchase = async () => {
                 onMouseMove={handleHeroMouseMove}
                 onMouseLeave={handleHeroMouseLeave}
                 style={{
-                  transform: `perspective(1200px) rotateX(${heroTilt.rotateX}deg) rotateY(${heroTilt.rotateY}deg) scale3d(${heroTilt.active ? 1.012 : 1}, ${heroTilt.active ? 1.012 : 1}, 1)`,
+                  transform: `perspective(1800px) rotateX(${heroTilt.rotateX}deg) rotateY(${heroTilt.rotateY}deg) scale3d(${heroTilt.active ? 1.005 : 1}, ${heroTilt.active ? 1.005 : 1}, 1)`,
                   transition: heroTilt.active ? 'transform 0.08s ease-out, border-color 0.3s ease' : 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease'
                 }}
                 className="rank1-hero-banner-wrap cursor-pointer group aspect-[16/7] md:aspect-[16/5.2] w-full relative flex items-center justify-center"
@@ -1462,7 +1502,7 @@ const confirmRentalPurchase = async () => {
                   </div>
                   <span className="text-xs text-gray-400 font-medium">ผู้ใช้งานทั้งหมด</span>
                 </div>
-                <div className="text-2xl md:text-3xl font-black text-yellow-400 font-mono-num">600+ <span className="text-xs text-gray-400 font-sans font-normal">คน</span></div>
+                <div className="text-2xl md:text-3xl font-black text-yellow-400 font-mono-num">1,000+ <span className="text-xs text-gray-400 font-sans font-normal">คน</span></div>
                 <User size={64} className="absolute -right-3 -bottom-3 text-yellow-500/5 pointer-events-none" />
               </div>
 
@@ -1515,35 +1555,41 @@ const confirmRentalPurchase = async () => {
                 </div>
               </div>
 
-              <div className="overflow-hidden marquee-mask">
-                <div className="marquee-track gap-3">
-                  {[...liveMarquee, ...liveMarquee].map((item, idx) => (
-                    <div
-                      key={idx}
-                      onClick={() => setCurrentPage('shop')}
-                      className="cursor-pointer w-[270px] shrink-0 bg-[#0c0d14] border border-white/10 hover:border-yellow-500/45 rounded-2xl p-3 flex items-center gap-3 transition-all"
-                    >
-                      <img
-                        src={item.image || '/images/5.jpg'}
-                        alt={item.productName}
-                        onError={(e) => { e.target.src = '/images/5.jpg'; }}
-                        className="w-14 h-14 rounded-xl object-cover border border-white/10 shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-white truncate">{item.productName}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[10px] bg-yellow-500/15 text-yellow-300 px-2 py-0.5 rounded-full font-semibold">♥ {item.buyerName}</span>
-                          <span className="text-[10px] text-gray-500 truncate">{item.time}</span>
-                        </div>
-                        <div className="flex items-center justify-between mt-1.5">
-                          <span className="text-[10px] bg-gradient-to-r from-yellow-400 to-amber-500 text-black px-2 py-0.5 rounded-full font-bold">{item.tag}</span>
-                          <span className="text-[10px] text-yellow-400 font-semibold">ดูสินค้า →</span>
+              {liveMarquee.length > 0 ? (
+                <div className="overflow-hidden marquee-mask">
+                  <div className={`gap-3 ${liveMarquee.length >= 3 ? 'marquee-track' : 'flex overflow-x-auto pb-1'}`}>
+                    {(liveMarquee.length >= 3 ? [...liveMarquee, ...liveMarquee] : liveMarquee).map((item, idx) => (
+                      <div
+                        key={idx}
+                        onClick={() => setCurrentPage('shop')}
+                        className="cursor-pointer w-[270px] shrink-0 bg-[#0d0c09] border border-white/10 hover:border-yellow-500/45 rounded-2xl p-3 flex items-center gap-3 transition-all"
+                      >
+                        <img
+                          src={item.image || '/images/5.jpg'}
+                          alt={item.productName}
+                          onError={(e) => { e.target.src = '/images/5.jpg'; }}
+                          className="w-14 h-14 rounded-xl object-cover border border-white/10 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-bold text-white truncate">{item.productName}</p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[10px] bg-yellow-500/15 text-yellow-300 px-2 py-0.5 rounded-full font-semibold">♥ {item.buyerName}</span>
+                            <span className="text-[10px] text-gray-500 truncate">{item.time}</span>
+                          </div>
+                          <div className="flex items-center justify-between mt-1.5">
+                            <span className="text-[10px] bg-gradient-to-r from-yellow-400 to-amber-500 text-black px-2 py-0.5 rounded-full font-bold">{item.tag}</span>
+                            <span className="text-[10px] text-yellow-400 font-semibold">ดูสินค้า →</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="bg-[#0d0c09] border border-white/5 rounded-2xl py-6 px-4 text-center text-xs text-gray-400">
+                  กำลังรอรายการสั่งซื้อล่าสุดแบบ Real-time...
+                </div>
+              )}
             </section>
 
             {/* 4. Featured Products Grid */}
@@ -2945,27 +2991,59 @@ const confirmRentalPurchase = async () => {
             <p className="text-xs text-gray-400 max-w-sm">ทีมงาน SOCIETY×SHOP พร้อมดูแลและช่วยเหลือผ่าน Discord และช่องทางติดต่อตลอดเวลา</p>
           </div>
 
-          <div className="w-full md:w-[300px] bg-[#0e0c08] border border-yellow-500/25 rounded-2xl p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#5865F2]/20 border border-[#5865F2]/40 flex items-center justify-center text-[#7289da]">
-                  <MessageSquare size={18} />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white leading-none">SOCIETY Discord</p>
-                  <p className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> ออนไลน์พร้อมซัพพอร์ต
-                  </p>
-                </div>
+          <div className="w-full md:w-[300px] bg-[#0b0a07] border border-yellow-500/30 rounded-3xl p-5 space-y-4 shadow-[0_12px_40px_rgba(0,0,0,0.65)] relative overflow-hidden">
+            {/* Subtle crosshair watermark top-right */}
+            <svg viewBox="0 0 100 100" className="absolute -top-4 -right-4 w-28 h-28 text-yellow-500/10 pointer-events-none" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <circle cx="50" cy="50" r="38" />
+              <circle cx="50" cy="50" r="24" />
+              <line x1="50" y1="2" x2="50" y2="98" />
+              <line x1="2" y1="50" x2="98" y2="50" />
+            </svg>
+
+            <div className="relative z-10 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold tracking-widest text-yellow-400/90 uppercase">
+                <MessageSquare size={15} className="text-yellow-400" />
+                <span>DISCORD</span>
+              </div>
+              <div className="flex items-baseline gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 shadow-[0_0_10px_rgba(245,197,66,0.9)] mb-1 shrink-0"></span>
+                <span className="text-3xl font-black text-white font-mono-num leading-none">
+                  {discordWidget?.presence_count ?? '1,000+'}
+                </span>
+                <span className="text-xs text-gray-400 font-medium">
+                  {discordWidget ? 'Members Online' : 'สมาชิกทั้งหมด'}
+                </span>
               </div>
             </div>
+
+            {discordWidget?.members && discordWidget.members.length > 0 ? (
+              <div className="relative z-10 space-y-2">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">MEMBERS ONLINE</p>
+                <div className="max-h-36 overflow-y-auto custom-scrollbar space-y-2 pr-1">
+                  {discordWidget.members.slice(0, 12).map((m) => (
+                    <div key={m.id} className="flex items-center gap-2.5">
+                      <div className="relative shrink-0">
+                        <img src={m.avatar_url} alt={m.username} className="w-7 h-7 rounded-full object-cover border border-yellow-500/20" />
+                        <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0b0a07] ${m.status === 'online' ? 'bg-emerald-400' : m.status === 'dnd' ? 'bg-rose-500' : 'bg-amber-400'}`}></span>
+                      </div>
+                      <span className="text-xs text-gray-200 font-medium truncate">{m.username}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="relative z-10 bg-white/[0.03] border border-white/5 rounded-xl px-3.5 py-2.5 text-[11px] text-gray-400">
+                พูดคุย แจ้งปัญหา และติดตามอัปเดตข่าวสารกับทีมงานได้ตลอด 24 ชม.
+              </div>
+            )}
+
             <a
               href={STORE_LINKS.discord}
               target="_blank"
               rel="noreferrer"
-              className="smooth-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-600 text-black font-bold text-xs flex items-center justify-center gap-2 shadow-lg"
+              className="relative z-10 smooth-btn w-full py-3 rounded-xl bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black font-black text-xs flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(212,175,55,0.3)]"
             >
-              เข้าร่วม Discord ของร้าน →
+              เข้าร่วม Discord
             </a>
           </div>
         </div>
