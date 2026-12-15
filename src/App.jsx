@@ -382,6 +382,7 @@ export default function SOCIETYxSHOP() {
   const [couponError, setCouponError] = useState('');
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [adminCoupons, setAdminCoupons] = useState([]);
+  const [lastCreatedPromo, setLastCreatedPromo] = useState(null);
   const [savedCoupon, setSavedCoupon] = useState(() => {
     try {
       const raw = localStorage.getItem('savedDiscountCoupon');
@@ -3988,6 +3989,12 @@ const confirmRentalPurchase = async () => {
                       });
                       const data = await res.json();
                       if (res.ok) {
+                        setLastCreatedPromo({
+                          code: codeVal.trim().toUpperCase(),
+                          bonusAmount: bonus,
+                          maxUses: uses,
+                          expiresAt
+                        });
                         showNotification(`✓ ${data.message}`, 'success');
                         e.target.reset();
                       } else {
@@ -4010,6 +4017,44 @@ const confirmRentalPurchase = async () => {
                       ยืนยันการสร้างโค้ด
                     </button>
                   </form>
+                  {lastCreatedPromo && (
+                    <div className="mt-3 bg-[#0b0a07] border border-yellow-500/30 rounded-xl p-3 flex items-center justify-between gap-2">
+                      <span className="text-xs text-gray-300 truncate">
+                        พร้อมประกาศโค้ด <b className="text-yellow-400 font-mono">{lastCreatedPromo.code}</b> (฿{lastCreatedPromo.bonusAmount})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const expText = lastCreatedPromo.expiresAt
+                            ? new Date(lastCreatedPromo.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' น.'
+                            : 'จนกว่าสิทธิ์จะหมด';
+                          const text = [
+                            `## 🎁 แจกโค้ดเครดิตฟรี — SOCIETY×SHOP 👑`,
+                            ``,
+                            `🎉 แจกเครดิตฟรีเข้ากระเป๋าเอาไว้ช้อปในเว็บได้เลยทันที!`,
+                            ``,
+                            `> 🎟️ **รหัสโค้ด:** \`${lastCreatedPromo.code}\``,
+                            `> 💰 **รับฟรีทันที:** \`${lastCreatedPromo.bonusAmount} บาท\``,
+                            `> 👥 **จำกัดสิทธิ์:** \`${lastCreatedPromo.maxUses}\` คนแรกเท่านั้น (1 คน / 1 สิทธิ์)`,
+                            `> ⏰ **หมดเขต:** \`${expText}\``,
+                            ``,
+                            `📌 **วิธีรับเครดิตฟรี:**`,
+                            `1. เข้าเว็บ 👉 https://www.societyxshop.in.th/`,
+                            `2. ล็อกอิน → กดเมนู **เติมเงิน**`,
+                            `3. กรอกโค้ดในช่อง **"แลกโค้ดโบนัส & โค้ดส่วนลด"** → กด **ใช้โค้ด** เงินเข้าทันที!`,
+                            ``,
+                            `🔥 **ใครไวได้ก่อน หมดแล้วหมดเลย!**`,
+                            `@everyone`
+                          ].join('\n');
+                          navigator.clipboard.writeText(text);
+                          showNotification(`✓ คัดลอกประกาศ Discord โค้ด ${lastCreatedPromo.code} แล้ว!`, 'success');
+                        }}
+                        className="smooth-btn bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 text-yellow-300 px-3 py-1.5 rounded-lg text-xs font-bold shrink-0"
+                      >
+                        📋 Copy Prompt
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Right: Announcements */}
@@ -4181,24 +4226,58 @@ const confirmRentalPurchase = async () => {
                                 ใช้ไปแล้ว {cp.usedCount}/{cp.maxUses} สิทธิ์ • ขั้นต่ำ ฿{cp.minPurchase || 0} • หมดเขต {new Date(cp.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                               </p>
                             </div>
-                            <button
-                              onClick={async () => {
-                                if (!window.confirm(`ต้องการลบโค้ด ${cp.code} ใช่หรือไม่?`)) return;
-                                try {
-                                  const res = await fetch(`${API_URL}/admin/coupons/${cp._id}`, {
-                                    method: 'DELETE',
-                                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                                  });
-                                  if (res.ok) {
-                                    showNotification('✓ ลบโค้ดส่วนลดสำเร็จ', 'success');
-                                    loadAdminCoupons();
-                                  }
-                                } catch (err) {}
-                              }}
-                              className="bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/20 shrink-0"
-                            >
-                              ลบ
-                            </button>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const discText = cp.discountType === 'percent' ? `${cp.discountValue}%` : `${cp.discountValue} บาท`;
+                                  const expText = new Date(cp.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' น.';
+                                  const minLine = cp.minPurchase > 0 ? `\n> 🛒 **ซื้อขั้นต่ำ:** \`${cp.minPurchase} บาท\`` : '';
+                                  const text = [
+                                    `## 🎟️ แจกโค้ดส่วนลดพิเศษ — SOCIETY×SHOP 👑`,
+                                    ``,
+                                    `🔥 **ลดทันที \`${discText}\`** สำหรับสินค้าภายในร้านทุกชิ้น *(ยกเว้นหมวด Steam)*`,
+                                    `กรอกโค้ดแล้วราคาหน้าร้านลดให้เห็นทันที!`,
+                                    ``,
+                                    `> 🎫 **รหัสโค้ด:** \`${cp.code}\``,
+                                    `> 💸 **ส่วนลด:** ลดทันที \`${discText}\`${minLine}`,
+                                    `> 👥 **จำนวนจำกัด:** เพียง \`${cp.maxUses}\` สิทธิ์แรกเท่านั้น!`,
+                                    `> ⏰ **หมดเขต:** \`${expText}\``,
+                                    ``,
+                                    `📌 **วิธีใช้โค้ดง่ายๆ:**`,
+                                    `1. เข้าเว็บ 👉 https://www.societyxshop.in.th/`,
+                                    `2. ไปที่หน้า **เติมเงิน** → กรอกโค้ดในช่อง **"แลกโค้ดโบนัส & โค้ดส่วนลด"** *(หรือกรอกตอนกดซื้อสินค้าได้เลย)*`,
+                                    `3. กดสั่งซื้อ รับสินค้าอัตโนมัติทันที 24 ชม.!`,
+                                    ``,
+                                    `⚡ **ช้าหมด อดลดนะครับ รีบใช้ก่อนหมดเวลา!**`,
+                                    `@everyone`
+                                  ].join('\n');
+                                  navigator.clipboard.writeText(text);
+                                  showNotification(`✓ คัดลอกประกาศ Discord โค้ด ${cp.code} แล้ว!`, 'success');
+                                }}
+                                className="bg-yellow-500/15 hover:bg-yellow-500/25 text-yellow-300 px-3 py-1.5 rounded-lg text-xs font-bold border border-yellow-500/35 shrink-0"
+                              >
+                                📋 Copy Prompt
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  if (!window.confirm(`ต้องการลบโค้ด ${cp.code} ใช่หรือไม่?`)) return;
+                                  try {
+                                    const res = await fetch(`${API_URL}/admin/coupons/${cp._id}`, {
+                                      method: 'DELETE',
+                                      headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                                    });
+                                    if (res.ok) {
+                                      showNotification('✓ ลบโค้ดส่วนลดสำเร็จ', 'success');
+                                      loadAdminCoupons();
+                                    }
+                                  } catch (err) {}
+                                }}
+                                className="bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/20 shrink-0"
+                              >
+                                ลบ
+                              </button>
+                            </div>
                           </div>
                         );
                       })}
