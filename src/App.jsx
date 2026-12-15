@@ -204,6 +204,164 @@ const RentalTimer = ({ startAt, expiresAt }) => {
   );
 };
 
+const THAI_SHORT_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+const formatLocalDateTimeInput = (d) => {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const getNowHalfHourSlot = () => {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() >= 30 ? 30 : 0, 0, 0);
+  return d;
+};
+
+const snapDateTimeLocalHalfHour = (val) => {
+  if (!val) return formatLocalDateTimeInput(getNowHalfHourSlot());
+  const d = new Date(val);
+  if (isNaN(d.getTime())) return formatLocalDateTimeInput(getNowHalfHourSlot());
+  const mins = d.getMinutes();
+  d.setMinutes(mins >= 30 ? 30 : 0, 0, 0);
+  return formatLocalDateTimeInput(d);
+};
+
+const RentalScheduleTimeline = ({ busySlots = [], selectedStartMs, selectedEndMs }) => {
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const BUFFER_MS = 30 * 60 * 1000;
+
+  const parsedBusy = (busySlots || [])
+    .map((b) => ({ s: new Date(b.start).getTime(), e: new Date(b.end).getTime() }))
+    .filter((b) => Number.isFinite(b.s) && Number.isFinite(b.e) && b.e > b.s);
+
+  const hasSelection = Number.isFinite(selectedStartMs) && Number.isFinite(selectedEndMs) && selectedEndMs > selectedStartMs;
+
+  const clipSegment = (segStart, segEnd, dayStart, dayEnd) => {
+    const s = Math.max(segStart, dayStart);
+    const e = Math.min(segEnd, dayEnd);
+    if (e <= s) return null;
+    return {
+      top: ((s - dayStart) / DAY_MS) * 100,
+      height: Math.max(((e - s) / DAY_MS) * 100, 2.5)
+    };
+  };
+
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(todayStart.getTime() + i * DAY_MS);
+    const dayStart = d.getTime();
+    const dayEnd = dayStart + DAY_MS;
+
+    const busySegs = [];
+    const overlapSegs = [];
+    const dayBusyLabels = [];
+
+    parsedBusy.forEach((b) => {
+      const seg = clipSegment(b.s, b.e, dayStart, dayEnd);
+      if (seg) {
+        busySegs.push(seg);
+        const sTime = new Date(Math.max(b.s, dayStart)).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+        const eTime = new Date(Math.min(b.e, dayEnd)).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+        dayBusyLabels.push(`${sTime}-${eTime}`);
+      }
+      if (hasSelection) {
+        const ovS = Math.max(b.s, selectedStartMs);
+        const ovE = Math.min(b.e, selectedEndMs);
+        if (ovE > ovS) {
+          const ovSeg = clipSegment(ovS, ovE, dayStart, dayEnd);
+          if (ovSeg) overlapSegs.push(ovSeg);
+        }
+      }
+    });
+
+    const selectedSeg = hasSelection ? clipSegment(selectedStartMs, selectedEndMs, dayStart, dayEnd) : null;
+    const preBufSeg = hasSelection ? clipSegment(selectedStartMs - BUFFER_MS, selectedStartMs, dayStart, dayEnd) : null;
+    const postBufSeg = hasSelection ? clipSegment(selectedEndMs, selectedEndMs + BUFFER_MS, dayStart, dayEnd) : null;
+
+    const dateLabel = `${d.getDate()} ${THAI_SHORT_MONTHS[d.getMonth()]}`;
+    const tooltip = dayBusyLabels.length > 0
+      ? `${dateLabel}: มีคนเช่าแล้ว (${dayBusyLabels.join(', ')})`
+      : `${dateLabel}: ว่างให้เช่าทั้งวัน`;
+
+    return {
+      key: i,
+      dayNum: d.getDate(),
+      monthLabel: THAI_SHORT_MONTHS[d.getMonth()],
+      busySegs,
+      selectedSeg,
+      preBufSeg,
+      postBufSeg,
+      overlapSegs,
+      tooltip
+    };
+  });
+
+  return (
+    <div className="bg-black/50 border border-yellow-500/15 rounded-2xl p-3.5 sm:p-4">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <span className="text-xs sm:text-sm font-bold text-white">ตารางการเช่า 30 วันถัดไป</span>
+        <span className="text-[10px] sm:text-[11px] text-gray-400">ชี้/แตะแต่ละแท่งเพื่อดูเวลา</span>
+      </div>
+
+      <div className="overflow-x-auto pb-2 scrollbar-hide">
+        <div className="flex items-end justify-between gap-1.5 sm:gap-2 min-w-[600px]">
+          {days.map((day) => (
+            <div key={day.key} title={day.tooltip} className="flex flex-col items-center gap-1.5 group cursor-pointer">
+              <div className="w-3 sm:w-3.5 h-24 sm:h-28 rounded-full bg-gray-200/90 relative overflow-hidden ring-1 ring-white/10 group-hover:ring-yellow-400/70 transition-all">
+                {day.preBufSeg && (
+                  <div
+                    className="absolute left-0 right-0 bg-gray-500"
+                    style={{ top: `${day.preBufSeg.top}%`, height: `${day.preBufSeg.height}%` }}
+                  />
+                )}
+                {day.postBufSeg && (
+                  <div
+                    className="absolute left-0 right-0 bg-gray-500"
+                    style={{ top: `${day.postBufSeg.top}%`, height: `${day.postBufSeg.height}%` }}
+                  />
+                )}
+                {day.busySegs.map((seg, idx) => (
+                  <div
+                    key={`b-${idx}`}
+                    className="absolute left-0 right-0 bg-red-500"
+                    style={{ top: `${seg.top}%`, height: `${seg.height}%` }}
+                  />
+                ))}
+                {day.selectedSeg && (
+                  <div
+                    className="absolute left-0 right-0 bg-emerald-500"
+                    style={{ top: `${day.selectedSeg.top}%`, height: `${day.selectedSeg.height}%` }}
+                  />
+                )}
+                {day.overlapSegs.map((seg, idx) => (
+                  <div
+                    key={`o-${idx}`}
+                    className="absolute left-0 right-0 bg-amber-500"
+                    style={{ top: `${seg.top}%`, height: `${seg.height}%` }}
+                  />
+                ))}
+              </div>
+              <div className="text-center leading-tight">
+                <div className="text-[10px] font-bold text-gray-200 eng-num">{day.dayNum}</div>
+                <div className="text-[9px] text-gray-500">{day.monthLabel}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mt-3 pt-2.5 border-t border-white/[0.06] text-[11px] text-gray-300">
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-gray-200"></span>ว่างให้เช่า</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>มีคนเช่าแล้ว</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>เวลาที่คุณเลือก</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-gray-500"></span>ช่วงเตรียมไอดี</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>เวลาที่เลือกซ้อนทับกัน</span>
+      </div>
+    </div>
+  );
+};
+
 export default function SOCIETYxSHOP() {
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [steamCodes, setSteamCodes] = useState({});
@@ -212,6 +370,10 @@ export default function SOCIETYxSHOP() {
   const [showRentalModal, setShowRentalModal] = useState(null);
   const [rentalRates, setRentalRates] = useState([]);
   const [selectedRate, setSelectedRate] = useState(null);
+  const [rentalAccounts, setRentalAccounts] = useState([]);
+  const [selectedRentalAccount, setSelectedRentalAccount] = useState(null);
+  const [rentalSummary, setRentalSummary] = useState(null);
+  const [rentalStartInput, setRentalStartInput] = useState('');
 
 // ⏱️ ระบบนับเวลาถอยหลังปุ่มขอ Steam Guard (ลดลงทีละ 1 วินาที)
 useEffect(() => {
@@ -814,32 +976,40 @@ const handleGetSteamGuard = async (orderId) => {
   };
 
   const handleBuy = async (product) => {
-    if (isGuest) {
-      showNotification('⚠ กรุณาเข้าสู่ระบบเพื่อสั่งซื้อสินค้า', 'warning');
-      setAuthMode('login');
-      setCurrentPage('auth');
-      return;
-    }
-    
-    // 🔥 ถ้าระบบตรวจเจอว่าเป็น "ไอดีเช่า" ให้ไปดึงราคาเช่าก่อน
+    // 🔥 ถ้าระบบตรวจเจอว่าเป็น "ไอดีเช่า" ให้เปิดดูตารางเช่า 30 วัน & สถานะว่างแบบเรียลไทม์ได้ทันที (แม้ยังไม่ล็อกอิน)
     if (product.badge === 'ไอดีเช่า') {
       setLoading(true);
       try {
-        const res = await fetch(`${API_URL}/products/${product._id}/rental-rates`, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-        });
+        const res = await fetch(`${API_URL}/products/${product._id}/rental-rates`);
         const data = await res.json();
         if (res.ok && data.success) {
-          setRentalRates(data.rates);
-          setSelectedRate(data.rates[0]); // เลือกเรทแรกสุดให้เป็นค่าเริ่มต้น
+          const accounts = Array.isArray(data.accounts) ? data.accounts : [];
+          const firstAccount = accounts[0] || null;
+          const ratesToUse = (firstAccount && firstAccount.rates && firstAccount.rates.length > 0)
+            ? firstAccount.rates
+            : (data.rates || []);
+
+          setRentalAccounts(accounts);
+          setSelectedRentalAccount(firstAccount);
+          setRentalSummary(data.summary || null);
+          setRentalRates(ratesToUse);
+          setSelectedRate(ratesToUse[0] || null);
+          setRentalStartInput(formatLocalDateTimeInput(getNowHalfHourSlot()));
           setShowRentalModal(product);
         } else {
-          showNotification(data.message || 'ดึงราคาเช่าไม่สำเร็จ', 'error');
+          showNotification(data.message || 'ดึงข้อมูลตารางเช่าไม่สำเร็จ', 'error');
         }
       } catch (err) {
         showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
       }
       setLoading(false);
+      return;
+    }
+
+    if (isGuest) {
+      showNotification('⚠ กรุณาเข้าสู่ระบบเพื่อสั่งซื้อสินค้า', 'warning');
+      setAuthMode('login');
+      setCurrentPage('auth');
       return;
     }
 
@@ -981,8 +1151,29 @@ const handleGetSteamGuard = async (orderId) => {
   };
 
 const confirmRentalPurchase = async () => {
+    if (isGuest || !user) {
+      setShowRentalModal(null);
+      showNotification('⚠ กรุณาเข้าสู่ระบบก่อนทำการเช่าไอดี', 'warning');
+      setAuthMode('login');
+      setCurrentPage('auth');
+      return;
+    }
+    if (!selectedRate) {
+      showNotification('⚠ กรุณาเลือกระยะเวลาเช่า', 'warning');
+      return;
+    }
     if (user.balance < selectedRate.price) {
       showNotification('⚠ ยอดเงินไม่พอ กรุณาเติมเงิน', 'warning');
+      return;
+    }
+
+    const chosenStart = rentalStartInput ? new Date(rentalStartInput) : getNowHalfHourSlot();
+    const chosenStartMs = chosenStart.getTime();
+    const chosenEndMs = chosenStartMs + selectedRate.days * 24 * 60 * 60 * 1000;
+    const busyList = selectedRentalAccount?.busy || [];
+    const isOverlapping = busyList.some((b) => new Date(b.start).getTime() < chosenEndMs && new Date(b.end).getTime() > chosenStartMs);
+    if (isOverlapping) {
+      showNotification('⚠ เวลาที่เลือกซ้อนทับกับคิวที่มีคนเช่าแล้ว กรุณาเลือกเวลาอื่นหรือเปลี่ยนบัญชี', 'warning');
       return;
     }
     
@@ -999,9 +1190,11 @@ const confirmRentalPurchase = async () => {
         }, 
         body: JSON.stringify({ 
           productId: product._id, 
-          productName: `${product.name} (เช่า ${selectedRate.days} วัน)`, // บอกแอดมินให้รู้ว่าเช่ากี่วัน
+          productName: `${product.name} (เช่า ${selectedRate.days} วัน)`,
           price: selectedRate.price,
-          durationDays: selectedRate.days // 🔥 ยิงจำนวนวันไปหลังบ้าน
+          durationDays: selectedRate.days,
+          startAt: chosenStart.toISOString(),
+          accountId: selectedRentalAccount?.accountId ?? undefined
         }) 
       });
   
@@ -3904,42 +4097,218 @@ const confirmRentalPurchase = async () => {
         </div>
       )}
 
-{/* 🔥 หน้าต่างยืนยันการเช่าไอดี */}
-      {showRentalModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[100] flex items-center justify-center p-4 fade-in">
-          <div className="glass-panel border border-yellow-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 max-w-sm w-full shadow-[0_0_40px_rgba(212,175,55,0.15)]">
-            <h3 className="text-2xl font-black mb-2 text-white">เลือกระยะเวลาเช่า</h3>
-            <p className="text-gray-400 text-sm mb-6">เกม: <span className="text-yellow-400 font-bold">{showRentalModal.name}</span></p>
-            
-            <div className="space-y-3 mb-8">
-              {rentalRates.map((rate, idx) => (
-                <label key={idx} className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${selectedRate.days === rate.days ? 'bg-yellow-500/20 border-yellow-500' : 'bg-black/40 border-white/10 hover:border-white/30'}`}>
-                  <div className="flex items-center gap-3">
-                    <input 
-                      type="radio" 
-                      name="rentalRate" 
-                      checked={selectedRate.days === rate.days}
-                      onChange={() => setSelectedRate(rate)}
-                      className="accent-yellow-500 w-4 h-4"
-                    />
-                    <span className="text-white font-bold">เช่า {rate.days} วัน</span>
-                  </div>
-                  <span className="text-yellow-400 font-black eng-num">฿{rate.price}</span>
-                </label>
-              ))}
-            </div>
+{/* 🔥 หน้าต่างเช่าไอดีพร้อมตารางเช่า 30 วัน & สถานะคิวว่างแบบเรียลไทม์ */}
+      {showRentalModal && (() => {
+        const activeAccount = selectedRentalAccount || rentalAccounts[0] || null;
+        const busySlots = activeAccount?.busy || [];
+        const chosenStart = rentalStartInput ? new Date(rentalStartInput) : getNowHalfHourSlot();
+        const chosenStartMs = !isNaN(chosenStart.getTime()) ? chosenStart.getTime() : getNowHalfHourSlot().getTime();
+        const chosenEndMs = selectedRate ? chosenStartMs + selectedRate.days * 24 * 60 * 60 * 1000 : chosenStartMs;
+        const hasOverlap = selectedRate
+          ? busySlots.some((b) => new Date(b.start).getTime() < chosenEndMs && new Date(b.end).getTime() > chosenStartMs)
+          : false;
+        const minInput = formatLocalDateTimeInput(getNowHalfHourSlot());
+        const maxDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+        const maxInput = formatLocalDateTimeInput(maxDate);
+        const endsAtText = activeAccount?.currentRentalEndsAt
+          ? new Date(activeAccount.currentRentalEndsAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+          : null;
 
-            <div className="flex gap-3">
-              <button onClick={() => setShowRentalModal(null)} className="smooth-btn flex-1 py-3.5 bg-black/40 border border-white/10 text-gray-300 font-bold rounded-xl hover:text-white">
-                ยกเลิก
-              </button>
-              <button onClick={confirmRentalPurchase} disabled={loading} className="smooth-btn flex-1 py-3.5 bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-bold rounded-xl shadow-[0_0_15px_rgba(212,175,55,0.2)] disabled:opacity-50">
-                {loading ? 'กำลังสั่งซื้อ...' : 'ยืนยันสั่งซื้อ'}
-              </button>
+        return (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center p-3 sm:p-4 fade-in overflow-y-auto">
+            <div className="bg-[#0a0a0f] border border-yellow-500/35 rounded-2xl sm:rounded-3xl max-w-2xl w-full shadow-[0_0_50px_rgba(212,175,55,0.18)] overflow-hidden my-auto max-h-[92vh] flex flex-col">
+              {/* Top Gold Hairline */}
+              <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-yellow-500/70 to-transparent shrink-0"></div>
+
+              {/* Modal Header */}
+              <div className="px-4 sm:px-6 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-lg sm:text-xl font-black text-white">
+                      รายละเอียด{activeAccount ? activeAccount.label : 'บัญชีเช่า'}
+                    </h3>
+                    {rentalSummary && (
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                        rentalSummary.availableNowCount > 0
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                          : 'bg-red-500/10 text-red-400 border-red-500/30'
+                      }`}>
+                        {rentalSummary.availableNowCount > 0
+                          ? `ว่างตอนนี้ ${rentalSummary.availableNowCount}/${rentalSummary.totalAccounts} บัญชี`
+                          : `กำลังถูกเช่าอยู่ทั้งหมด (${rentalSummary.totalAccounts}/${rentalSummary.totalAccounts})`}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-gray-400 text-xs sm:text-sm truncate mt-0.5">
+                    เกม: <span className="text-yellow-400 font-bold">{showRentalModal.name}</span>
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowRentalModal(null)}
+                  className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors shrink-0"
+                  aria-label="ปิดหน้าต่าง"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Scrollable Body */}
+              <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
+                {/* Account Switcher (when multiple accounts exist) */}
+                {rentalAccounts.length > 1 && (
+                  <div>
+                    <p className="text-xs font-bold text-gray-400 mb-2">เลือกบัญชีที่ต้องการเช็กคิว ({rentalAccounts.length} บัญชี)</p>
+                    <div className="flex flex-wrap gap-2">
+                      {rentalAccounts.map((acc) => {
+                        const isSelected = activeAccount && String(activeAccount.accountId) === String(acc.accountId);
+                        return (
+                          <button
+                            key={acc.accountId}
+                            type="button"
+                            onClick={() => {
+                              setSelectedRentalAccount(acc);
+                              if (acc.rates && acc.rates.length > 0) {
+                                setRentalRates(acc.rates);
+                                const keepDays = selectedRate && acc.rates.find((r) => r.days === selectedRate.days);
+                                setSelectedRate(keepDays || acc.rates[0]);
+                              }
+                            }}
+                            className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-2 ${
+                              isSelected
+                                ? 'bg-yellow-500/15 border-yellow-500 text-white shadow-md'
+                                : 'bg-black/40 border-white/10 text-gray-300 hover:border-yellow-500/40'
+                            }`}
+                          >
+                            <span className={`w-2 h-2 rounded-full ${acc.isRentedNow ? 'bg-red-500' : 'bg-emerald-400 animate-pulse'}`}></span>
+                            <span>{acc.label}</span>
+                            <span className={`text-[10px] ${acc.isRentedNow ? 'text-red-400' : 'text-emerald-400'}`}>
+                              {acc.isRentedNow ? 'มีคนเช่าอยู่' : 'พร้อมให้เช่า'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Live Rental Status Banner */}
+                {activeAccount && (
+                  activeAccount.isRentedNow ? (
+                    <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3.5 flex items-start gap-3">
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-500 mt-1.5 shrink-0 animate-pulse"></span>
+                      <div className="text-xs sm:text-sm">
+                        <p className="text-red-400 font-bold">บัญชีนี้กำลังมีคนเช่าอยู่ในขณะนี้</p>
+                        <p className="text-gray-300 text-xs mt-0.5">
+                          {endsAtText
+                            ? `คาดว่าจะว่างอีกครั้งประมาณ ${endsAtText} น. (คุณสามารถเลือกวัน-เวลาจองคิวล่วงหน้าด้านล่างได้)`
+                            : 'คุณสามารถตรวจสอบแถบสีแดงในตาราง 30 วัน แล้วเลือกเวลาจองคิวล่วงหน้าได้'}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 flex items-center gap-3">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+                      <div className="text-xs sm:text-sm">
+                        <p className="text-emerald-400 font-bold">พร้อมให้เช่าตอนนี้ — ไม่มีคนใช้งานอยู่</p>
+                        <p className="text-gray-400 text-xs mt-0.5">สามารถกดเช่าและรับไอดีเข้าเล่นได้ทันที หรือจองล่วงหน้าได้สูงสุด 7 วัน</p>
+                      </div>
+                    </div>
+                  )
+                )}
+
+                {/* 30-Day Rental Schedule */}
+                <RentalScheduleTimeline
+                  busySlots={busySlots}
+                  selectedStartMs={chosenStartMs}
+                  selectedEndMs={chosenEndMs}
+                />
+
+                {/* Start Date & Time Picker */}
+                <div>
+                  <label className="block text-xs sm:text-sm font-bold text-white mb-2">เลือกวันและเวลาเริ่มเช่า</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="datetime-local"
+                      value={rentalStartInput}
+                      min={minInput}
+                      max={maxInput}
+                      step={1800}
+                      onChange={(e) => setRentalStartInput(snapDateTimeLocalHalfHour(e.target.value))}
+                      className="w-full px-3.5 py-2.5 bg-black/60 border border-white/15 focus:border-yellow-500 rounded-xl text-white text-sm outline-none eng-num"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setRentalStartInput(formatLocalDateTimeInput(getNowHalfHourSlot()))}
+                      className="smooth-btn w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 font-bold text-sm rounded-xl shadow-md"
+                    >
+                      เลือกเวลาตอนนี้
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-gray-400 mt-1.5">
+                    เช่าเป็นช่วงครึ่งชั่วโมง (XX:00 / XX:30) จองล่วงหน้าได้ไม่เกิน 7 วัน และระบบเว้น 30 นาทีระหว่างคิวเพื่อเตรียมไอดี
+                  </p>
+                </div>
+
+                {/* Overlap Warning */}
+                {hasOverlap && (
+                  <div className="bg-amber-500/10 border border-amber-500/35 rounded-xl p-3 flex items-center gap-2.5 text-amber-300 text-xs font-bold">
+                    <AlertCircle size={16} className="shrink-0 text-amber-400" />
+                    <span>เวลาที่เลือกซ้อนทับกับคิวที่มีคนเช่าแล้ว กรุณาเปลี่ยนเวลาเริ่มเช่า หรือสลับไปบัญชีอื่น</span>
+                  </div>
+                )}
+
+                {/* Rental Rate Cards */}
+                <div>
+                  <label className="block text-xs sm:text-sm font-bold text-white mb-2">ราคาค่าเช่า</label>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {rentalRates.map((rate, idx) => {
+                      const isActive = selectedRate && selectedRate.days === rate.days;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setSelectedRate(rate)}
+                          className={`p-3 sm:p-3.5 rounded-xl border text-center transition-all ${
+                            isActive
+                              ? 'bg-yellow-500/15 border-yellow-400 shadow-[0_0_16px_rgba(245,197,66,0.2)]'
+                              : 'bg-black/50 border-white/10 hover:border-yellow-500/40'
+                          }`}
+                        >
+                          <div className="text-xs sm:text-sm font-bold text-gray-200">{rate.days} วัน</div>
+                          <div className="text-base sm:text-lg font-black text-yellow-400 eng-num mt-0.5">฿{rate.price}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Sticky Footer */}
+              <div className="px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-black/50 flex gap-3 shrink-0">
+                <button
+                  onClick={() => setShowRentalModal(null)}
+                  className="smooth-btn px-5 py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 font-bold text-sm rounded-xl hover:text-white"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  onClick={confirmRentalPurchase}
+                  disabled={loading || hasOverlap || !selectedRate}
+                  className="smooth-btn flex-1 py-3 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 font-bold text-sm sm:text-base rounded-xl shadow-[0_6px_24px_rgba(212,175,55,0.28)] disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {loading
+                    ? 'กำลังดำเนินการ...'
+                    : hasOverlap
+                      ? 'ช่วงเวลานี้ไม่ว่าง (ซ้อนทับคิว)'
+                      : selectedRate
+                        ? `เช่าไอดี (${selectedRate.days} วัน • ฿${selectedRate.price})`
+                        : 'เช่าไอดี'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {notification && (
         <div className="fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-[110] flex items-center gap-3 px-4 sm:px-6 py-3 sm:py-4 rounded-xl text-sm font-bold glass-panel fade-in border border-white/10 shadow-2xl">
