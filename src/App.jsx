@@ -257,6 +257,7 @@ useEffect(() => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const [liveMarquee, setLiveMarquee] = useState([]);
+  const [ticketSoldCount, setTicketSoldCount] = useState(0);
   const [discordWidget, setDiscordWidget] = useState(null);
   // ใส่ Discord Server (Guild) ID ของร้านเพื่อดึงจำนวนและรายชื่อคนออนไลน์จริงอัตโนมัติ (ต้องเปิด Server Settings -> Widget ก่อน)
   const DISCORD_GUILD_ID = '';
@@ -387,9 +388,12 @@ useEffect(() => {
 
   const loadRecentOrders = async () => {
     try {
-      const res = await fetch(`${API_URL}/recent-orders`);
-      if (res.ok) {
-        const data = await res.json();
+      const [recentRes, statsRes] = await Promise.all([
+        fetch(`${API_URL}/recent-orders`),
+        fetch(`${API_URL}/public-stats`)
+      ]);
+      if (recentRes.ok) {
+        const data = await recentRes.json();
         if (Array.isArray(data)) {
           setLiveMarquee(
             data.map(item => ({
@@ -400,6 +404,12 @@ useEffect(() => {
               tag: item.tag || 'ซื้อแล้ว'
             }))
           );
+        }
+      }
+      if (statsRes.ok) {
+        const stats = await statsRes.json();
+        if (typeof stats.ticketSold === 'number') {
+          setTicketSoldCount(stats.ticketSold);
         }
       }
     } catch (err) {}
@@ -1333,7 +1343,7 @@ const confirmRentalPurchase = async () => {
   }
 
   const activeIsGuest = !user;
-  const totalSoldAll = products.reduce((sum, p) => sum + (p.soldCount || 0), 0);
+  const totalSoldAll = products.reduce((sum, p) => sum + (p.soldCount || 0), 0) + ticketSoldCount;
   const totalStockAll = products.reduce((sum, p) => sum + (typeof p.stock === 'number' ? p.stock : 99), 0);
   const featuredProducts = [...processedProducts]
     .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0))
