@@ -1101,7 +1101,7 @@ const confirmRentalPurchase = async () => {
         <style>{globalStyles}</style>
         <ParticlesBackground />
 
-        <div className="glass-panel w-full max-w-md rounded-3xl p-8 fade-in relative z-10 border border-yellow-500/20 shadow-[0_0_50px_rgba(212,175,55,0.05)]">
+        <div className="glass-panel w-full max-w-md rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 fade-in relative z-10 border border-yellow-500/20 shadow-[0_0_50px_rgba(212,175,55,0.05)]">
           <button 
             onClick={() => setCurrentPage('landing')} 
             className="absolute top-6 left-6 text-gray-500 hover:text-white transition-colors"
@@ -1307,6 +1307,7 @@ const confirmRentalPurchase = async () => {
   const currentHotsale = hotsalePool.length > 0 ? hotsalePool[hotsaleIdx % hotsalePool.length] : null;
 
   const handleHeroMouseMove = (e) => {
+    if (typeof window !== 'undefined' && window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
@@ -1350,18 +1351,18 @@ const confirmRentalPurchase = async () => {
   ];
 
   return (
-    <div className="min-h-screen ambient-bg relative overflow-x-hidden flex flex-col pb-20 lg:pb-0">
+    <div className="min-h-screen ambient-bg relative overflow-x-hidden flex flex-col pb-24 lg:pb-0">
       <style>{globalStyles}</style>
       <ParticlesBackground />
 
       {/* 🔥 Floating Capsule Navbar (สไตล์ Gummyx.store) */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-[#040406]/75 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-[1400px] mx-auto px-4 md:px-8 h-[72px] flex items-center justify-between gap-4">
+      <header className="fixed top-0 inset-x-0 z-50 bg-[#040406]/85 backdrop-blur-xl border-b border-white/5">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-4 md:px-8 h-[64px] sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
           
           {/* Left: Logo */}
-          <div className="logo-glitch group cursor-pointer flex items-center gap-2.5 shrink-0" onClick={() => setCurrentPage('landing')}>
+          <div className="logo-glitch group cursor-pointer flex items-center gap-2 shrink-0" onClick={() => setCurrentPage('landing')}>
             <div>
-              <h1 className="text-xl md:text-2xl font-black tracking-wider logo-shine uppercase font-poppins leading-none">
+              <h1 className="text-base sm:text-xl md:text-2xl font-black tracking-wider logo-shine uppercase font-poppins leading-none">
                 SOCIETY<span className="text-white">×</span>SHOP
               </h1>
               <span className="text-[10px] text-yellow-400/80 tracking-widest font-semibold hidden sm:block">PREMIUM DIGITAL STORE</span>
@@ -1400,51 +1401,51 @@ const confirmRentalPurchase = async () => {
           </nav>
 
           {/* Right: Auth / User Balance + Mobile Menu Toggle */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {activeIsGuest ? (
               <>
                 <button
                   onClick={() => { setIsGuest(false); setAuthMode('login'); setCurrentPage('auth'); }}
-                  className="smooth-btn px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs md:text-sm font-semibold"
+                  className="smooth-btn px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white text-[11px] sm:text-xs md:text-sm font-semibold whitespace-nowrap"
                 >
                   เข้าสู่ระบบ
                 </button>
                 <button
                   onClick={() => { setIsGuest(false); setAuthMode('signup'); setCurrentPage('auth'); }}
-                  className="smooth-btn px-4 md:px-5 py-2 rounded-full bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black text-xs md:text-sm font-bold shadow-[0_0_20px_rgba(212,175,55,0.35)]"
+                  className="smooth-btn px-2.5 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black text-[11px] sm:text-xs md:text-sm font-bold shadow-[0_0_20px_rgba(212,175,55,0.35)] whitespace-nowrap"
                 >
-                  สมัครสมาชิก
+                  สมัคร
                 </button>
               </>
             ) : (
               <>
                 <button
                   onClick={() => setCurrentPage('profile')}
-                  className="hidden sm:flex items-center gap-2.5 bg-[#0f1017] border border-white/10 hover:border-yellow-500/45 rounded-full pl-3 pr-4 py-1.5 transition-all"
+                  className="flex items-center gap-1.5 sm:gap-2.5 bg-[#0f1017] border border-white/10 hover:border-yellow-500/45 rounded-full pl-2 pr-2.5 sm:pl-3 sm:pr-4 py-1 sm:py-1.5 transition-all"
                 >
-                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-yellow-400 to-amber-600 flex items-center justify-center text-xs font-black">
+                  <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gradient-to-br from-yellow-400 to-amber-600 text-black flex items-center justify-center text-[11px] sm:text-xs font-black shrink-0">
                     {user?.username?.charAt(0).toUpperCase()}
                   </div>
                   <div className="text-left">
-                    <span className="text-[10px] text-gray-400 block leading-none">{user?.username}</span>
-                    <span className="text-yellow-400 font-bold font-mono-num text-xs leading-tight">฿{user?.balance.toFixed(2)}</span>
+                    <span className="text-[10px] text-gray-400 hidden sm:block leading-none">{user?.username}</span>
+                    <span className="text-yellow-400 font-bold font-mono-num text-[11px] sm:text-xs leading-tight whitespace-nowrap">฿{user?.balance.toFixed(2)}</span>
                   </div>
                 </button>
                 <button
                   onClick={logout}
                   title="ออกจากระบบ"
-                  className="smooth-btn p-2.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-full hover:bg-red-500 hover:text-white"
+                  className="smooth-btn p-2 sm:p-2.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-full hover:bg-red-500 hover:text-white"
                 >
-                  <LogOut size={16} />
+                  <LogOut size={15} />
                 </button>
               </>
             )}
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2.5 rounded-full bg-white/5 border border-white/10 text-white"
+              className="lg:hidden p-2 sm:p-2.5 rounded-full bg-white/5 border border-white/10 text-white"
             >
-              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+              {mobileMenuOpen ? <X size={17} /> : <Menu size={17} />}
             </button>
           </div>
         </div>
@@ -1471,7 +1472,7 @@ const confirmRentalPurchase = async () => {
         )}
       </header>
 
-      <main className="max-w-[1400px] w-full mx-auto px-4 md:px-8 pt-[96px] pb-12 relative z-10 flex-1">
+      <main className="max-w-[1400px] w-full mx-auto px-3 sm:px-4 md:px-8 pt-[80px] sm:pt-[96px] pb-8 sm:pb-12 relative z-10 flex-1">
         
         {/* 🏠 HOME PAGE (สไตล์ Gummyx.store + Hero Video/GIF Banner) */}
         {currentPage === 'landing' && (
@@ -1521,48 +1522,48 @@ const confirmRentalPurchase = async () => {
             </section>
 
             {/* 2. 4-Column KPI Stat Strip */}
-            <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-yellow-500/20 hover:border-yellow-500/45 transition-all">
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+              <div className="glass-panel rounded-2xl p-3.5 sm:p-5 relative overflow-hidden border border-yellow-500/20 hover:border-yellow-500/45 transition-all">
                 <div className="flex items-center gap-2.5 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-yellow-500/15 border border-yellow-500/35 flex items-center justify-center text-yellow-400">
                     <User size={16} />
                   </div>
                   <span className="text-xs text-gray-400 font-medium">ผู้ใช้งานทั้งหมด</span>
                 </div>
-                <div className="text-2xl md:text-3xl font-black text-yellow-400 font-mono-num">1,000+ <span className="text-xs text-gray-400 font-sans font-normal">คน</span></div>
+                <div className="text-lg sm:text-2xl md:text-3xl font-black text-yellow-400 font-mono-num">1,000+ <span className="text-xs text-gray-400 font-sans font-normal">คน</span></div>
                 <User size={64} className="absolute -right-3 -bottom-3 text-yellow-500/5 pointer-events-none" />
               </div>
 
-              <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-amber-500/20 hover:border-amber-400/45 transition-all">
+              <div className="glass-panel rounded-2xl p-3.5 sm:p-5 relative overflow-hidden border border-amber-500/20 hover:border-amber-400/45 transition-all">
                 <div className="flex items-center gap-2.5 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300">
                     <ShoppingBag size={16} />
                   </div>
                   <span className="text-xs text-gray-400 font-medium">สินค้าในร้าน</span>
                 </div>
-                <div className="text-2xl md:text-3xl font-black text-amber-300 font-mono-num">{products.length || 8} <span className="text-xs text-gray-400 font-sans font-normal">รายการ</span></div>
+                <div className="text-lg sm:text-2xl md:text-3xl font-black text-amber-300 font-mono-num">{products.length || 8} <span className="text-xs text-gray-400 font-sans font-normal">รายการ</span></div>
                 <ShoppingBag size={64} className="absolute -right-3 -bottom-3 text-amber-500/5 pointer-events-none" />
               </div>
 
-              <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-amber-500/20 hover:border-amber-500/40 transition-all">
+              <div className="glass-panel rounded-2xl p-3.5 sm:p-5 relative overflow-hidden border border-amber-500/20 hover:border-amber-500/40 transition-all">
                 <div className="flex items-center gap-2.5 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
                     <Key size={16} />
                   </div>
                   <span className="text-xs text-gray-400 font-medium">คลังสินค้าพร้อมส่ง</span>
                 </div>
-                <div className="text-2xl md:text-3xl font-black text-amber-400 font-mono-num">{totalStockAll}+ <span className="text-xs text-gray-400 font-sans font-normal">ชิ้น</span></div>
+                <div className="text-lg sm:text-2xl md:text-3xl font-black text-amber-400 font-mono-num">{totalStockAll}+ <span className="text-xs text-gray-400 font-sans font-normal">ชิ้น</span></div>
                 <Key size={64} className="absolute -right-3 -bottom-3 text-amber-500/5 pointer-events-none" />
               </div>
 
-              <div className="glass-panel rounded-2xl p-5 relative overflow-hidden border border-yellow-500/20 hover:border-yellow-500/45 transition-all">
+              <div className="glass-panel rounded-2xl p-3.5 sm:p-5 relative overflow-hidden border border-yellow-500/20 hover:border-yellow-500/45 transition-all">
                 <div className="flex items-center gap-2.5 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-300">
                     <Flame size={16} />
                   </div>
                   <span className="text-xs text-gray-400 font-medium">ยอดขายแล้วทั้งหมด</span>
                 </div>
-                <div className="text-2xl md:text-3xl font-black text-yellow-300 font-mono-num">{totalSoldAll || 180}+ <span className="text-xs text-gray-400 font-sans font-normal">ชิ้น</span></div>
+                <div className="text-lg sm:text-2xl md:text-3xl font-black text-yellow-300 font-mono-num">{totalSoldAll || 180}+ <span className="text-xs text-gray-400 font-sans font-normal">ชิ้น</span></div>
                 <Flame size={64} className="absolute -right-3 -bottom-3 text-yellow-500/5 pointer-events-none" />
               </div>
             </section>
@@ -1589,7 +1590,7 @@ const confirmRentalPurchase = async () => {
                       <div
                         key={idx}
                         onClick={() => setCurrentPage('shop')}
-                        className="cursor-pointer w-[270px] shrink-0 bg-[#0d0c09] border border-white/10 hover:border-yellow-500/45 rounded-2xl p-3 flex items-center gap-3 transition-all"
+                        className="cursor-pointer w-[230px] sm:w-[270px] shrink-0 bg-[#0d0c09] border border-white/10 hover:border-yellow-500/45 rounded-2xl p-3 flex items-center gap-3 transition-all"
                       >
                         <img
                           src={item.image || '/images/5.jpg'}
@@ -1711,7 +1712,7 @@ const confirmRentalPurchase = async () => {
             </section>
 
             {/* 7. Pre-Footer CTA Banner */}
-            <section className="rounded-3xl p-8 md:p-14 text-center relative overflow-hidden border border-white/10 bg-gradient-to-r from-yellow-950/35 via-[#0d0b07] to-amber-950/30">
+            <section className="rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 md:p-14 text-center relative overflow-hidden border border-white/10 bg-gradient-to-r from-yellow-950/35 via-[#0d0b07] to-amber-950/30">
               <div className="relative z-10 max-w-2xl mx-auto space-y-4">
                 <h3 className="text-2xl md:text-4xl font-black text-white">
                   สินค้าและคีย์ของคุณ <span className="brand-gradient-text">พร้อมส่งแล้ว</span>
@@ -1959,7 +1960,7 @@ const confirmRentalPurchase = async () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* คู่มือ Steam Offline */}
-              <div className="glass-panel p-8 rounded-3xl border-white/5 relative overflow-hidden">
+              <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl"></div>
                 <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
                   <ShoppingBag className="text-blue-400"/> แบบซื้อขาด (Steam Offline)
@@ -1985,7 +1986,7 @@ const confirmRentalPurchase = async () => {
               </div>
 
               {/* คู่มือ ไอดีเช่า & Denuvo */}
-              <div className="glass-panel p-8 rounded-3xl border-yellow-500/20 relative overflow-hidden">
+              <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-yellow-500/20 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-24 h-24 bg-yellow-500/10 rounded-full blur-2xl"></div>
                 <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
                   <Clock className="text-yellow-400"/> แบบไอดีเช่า & แก้ปัญหา Denuvo
@@ -2033,21 +2034,21 @@ const confirmRentalPurchase = async () => {
           <div className="fade-in">
             <h2 className="text-3xl font-black mb-6">ติดต่อเรา (CONTACT)</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <a href={STORE_LINKS.discord} target="_blank" rel="noreferrer" className="glass-panel rounded-3xl p-8 flex flex-col items-center justify-center text-center smooth-hover border-white/5 hover:border-[#5865F2]/50 group">
+              <a href={STORE_LINKS.discord} target="_blank" rel="noreferrer" className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center text-center smooth-hover border-white/5 hover:border-[#5865F2]/50 group">
                  <div className="w-20 h-20 bg-[#5865F2]/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-[#5865F2] transition-colors">
                    <MessageSquare size={36} className="text-[#5865F2] group-hover:text-white" />
                  </div>
                  <h3 className="text-2xl font-bold text-white mb-2">Discord</h3>
                  <p className="text-gray-400 text-sm">แจ้งปัญหา เปิดทิคเก็ต พูดคุยกับแอดมิน</p>
               </a>
-              <a href={STORE_LINKS.tiktok} target="_blank" rel="noreferrer" className="glass-panel rounded-3xl p-8 flex flex-col items-center justify-center text-center smooth-hover border-white/5 hover:border-pink-500/50 group">
+              <a href={STORE_LINKS.tiktok} target="_blank" rel="noreferrer" className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center text-center smooth-hover border-white/5 hover:border-pink-500/50 group">
                  <div className="w-20 h-20 bg-yellow-500/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-yellow-400 transition-colors">
                    <Smartphone size={36} className="text-pink-500 group-hover:text-white" />
                  </div>
                  <h3 className="text-2xl font-bold text-white mb-2">TikTok</h3>
                  <p className="text-gray-400 text-sm">ติดตามอัปเดตและไฮไลท์ใหม่ๆ</p>
               </a>
-              <a href={STORE_LINKS.youtube} target="_blank" rel="noreferrer" className="glass-panel rounded-3xl p-8 flex flex-col items-center justify-center text-center smooth-hover border-white/5 hover:border-red-500/50 group">
+              <a href={STORE_LINKS.youtube} target="_blank" rel="noreferrer" className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center text-center smooth-hover border-white/5 hover:border-red-500/50 group">
                  <div className="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-red-500 transition-colors">
                    <Video size={36} className="text-red-500 group-hover:text-white" />
                  </div>
@@ -2409,7 +2410,7 @@ const confirmRentalPurchase = async () => {
           <div className="fade-in">
             <h2 className="text-3xl font-black mb-6">ข้อมูลผู้ใช้งาน (PROFILE)</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="glass-panel rounded-3xl p-8 border-white/5">
+              <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 border-white/5">
                 <div className="flex items-center gap-5 mb-8 pb-6 border-b border-white/5">
                   <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center text-black font-black text-2xl shadow-lg shadow-yellow-500/20">
                     {user.username.charAt(0).toUpperCase()}
@@ -2435,7 +2436,7 @@ const confirmRentalPurchase = async () => {
               </div>
               
               <div>
-                <div className="glass-panel rounded-3xl p-8 mb-6 border-white/5">
+                <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 mb-6 border-white/5">
                   <h3 className="text-xl font-bold mb-5 flex items-center gap-2">
                     <CheckCircle className="text-green-400"/> สถิติการใช้งาน
                   </h3>
@@ -2451,7 +2452,7 @@ const confirmRentalPurchase = async () => {
                   </div>
                 </div>
                 
-                <div className="glass-panel rounded-3xl p-8 border-white/5">
+                <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 border-white/5">
                   <h3 className="text-xl font-bold mb-5 flex items-center gap-2">
                     <Key className="text-yellow-500"/> เปลี่ยนรหัสผ่าน
                   </h3>
@@ -2584,7 +2585,7 @@ const confirmRentalPurchase = async () => {
               </div>
             </div>
 
-            <div className="glass-panel p-8 rounded-3xl border-yellow-500/20 text-center max-w-xl mx-auto mt-12 relative overflow-hidden">
+            <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-yellow-500/20 text-center max-w-xl mx-auto mt-12 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-yellow-500/5 rounded-full blur-2xl"></div>
               <h3 className="text-xl font-bold text-white mb-2">อยากดูรีวิวเพิ่มเติมหรือพูดคุยกับเพื่อนๆ?</h3>
               <p className="text-gray-400 text-sm mb-6">สามารถเข้าไปดูฟีดแบ็กสดๆ และพูดคุยในคอมมูนิตี้ของเราได้ที่ Discord เลยครับ</p>
@@ -2644,7 +2645,7 @@ const confirmRentalPurchase = async () => {
               </div>
             </div>
 
-            <div className="glass-panel p-8 rounded-3xl border-white/5 mt-8">
+            <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5 mt-8">
               <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-6">
                 <h3 className="text-xl font-bold flex items-center gap-2"><User size={20}/> จัดการผู้ใช้งาน & เติมเงิน</h3>
                 
@@ -2660,7 +2661,7 @@ const confirmRentalPurchase = async () => {
                 </div>
               </div>
 
-              <div className="glass-panel p-8 rounded-3xl border-white/5 mt-8 mb-8">
+              <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5 mt-8 mb-8">
                 <h3 className="text-xl font-bold mb-4 flex items-center gap-2">🎁 สร้างโค้ดเติมเงิน (Promo Code)</h3>
                 <form onSubmit={async (e) => {
                   e.preventDefault();
@@ -2725,7 +2726,7 @@ const confirmRentalPurchase = async () => {
                 </form>
               </div>
 
-              <div className="glass-panel p-8 rounded-3xl border-white/5 mb-8">
+              <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5 mb-8">
                 <h3 className="text-xl font-bold mb-4 flex items-center gap-2">📢 จัดการประกาศหน้าเว็บ (Announcements)</h3>
                 
                 <form onSubmit={async (e) => {
@@ -2801,7 +2802,7 @@ const confirmRentalPurchase = async () => {
               </div>
 
 {/* 📌 ส่วนจัดการสินค้าในร้าน (ปรับราคา / ลบสินค้า / ปักหมุด) */}
-            <div className="glass-panel p-8 rounded-3xl border-white/5 mt-8">
+            <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5 mt-8">
               <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-4">
                 <div>
                   <h3 className="text-xl font-bold flex items-center gap-2"><ShoppingBag size={20}/> จัดการสินค้าในร้าน (ปรับราคา / ลบสินค้า / ปักหมุด)</h3>
@@ -2948,7 +2949,7 @@ const confirmRentalPurchase = async () => {
               </div>
             </div>
 
-            <div className="glass-panel p-8 rounded-3xl border-white/5">
+            <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5">
               <h3 className="text-xl font-bold mb-4 flex items-center gap-2"><PlusCircle size={20}/> เติมคีย์สินค้า (Bulk Add)</h3>
               <div className="space-y-4">
                 <select 
@@ -3011,7 +3012,7 @@ const confirmRentalPurchase = async () => {
               <span className="w-8 h-1 rounded-full bg-gradient-to-r from-yellow-400 to-amber-500"></span>
               <span className="text-[11px] font-bold uppercase tracking-widest text-yellow-400">CONTACT US</span>
             </div>
-            <h3 className="text-2xl md:text-3xl font-black text-white leading-tight">
+            <h3 className="text-lg sm:text-2xl md:text-3xl font-black text-white leading-tight">
               มีคำถามเพิ่มเติม?<br />
               <span className="brand-gradient-text">ติดต่อเราได้เลย</span>
             </h3>
@@ -3096,18 +3097,21 @@ const confirmRentalPurchase = async () => {
       </footer>
 
       {/* 📱 Mobile Fixed Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-[#0a0a10]/95 backdrop-blur-xl border-t border-white/10 px-2 py-2 flex items-center justify-around">
-        <button onClick={() => setCurrentPage('landing')} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'landing' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-[#0a0a10]/95 backdrop-blur-xl border-t border-white/10 px-1.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around">
+        <button onClick={() => setCurrentPage('landing')} className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'landing' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
           <Home size={18} /> หน้าหลัก
         </button>
-        <button onClick={() => setCurrentPage('shop')} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'shop' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
+        <button onClick={() => setCurrentPage('shop')} className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'shop' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
           <ShoppingBag size={18} /> ร้านค้า
         </button>
-        <button onClick={() => { if (activeIsGuest) { setAuthMode('login'); setCurrentPage('auth'); } else { setCurrentPage('refill'); loadRefillHistory(); } }} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'refill' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
+        <button onClick={() => { if (activeIsGuest) { setAuthMode('login'); setCurrentPage('auth'); } else { setCurrentPage('refill'); loadRefillHistory(); } }} className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'refill' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
           <Wallet size={18} /> เติมเงิน
         </button>
-        <button onClick={() => { if (activeIsGuest) { setAuthMode('login'); setCurrentPage('auth'); } else { setCurrentPage('orders'); loadOrders(); } }} className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'orders' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
+        <button onClick={() => { if (activeIsGuest) { setAuthMode('login'); setCurrentPage('auth'); } else { setCurrentPage('orders'); loadOrders(); } }} className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'orders' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
           <Clock size={18} /> ประวัติ
+        </button>
+        <button onClick={() => { if (activeIsGuest) { setCurrentPage('contact'); } else { setCurrentPage('profile'); } }} className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold ${(currentPage === 'profile' || currentPage === 'contact') ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
+          <User size={18} /> {activeIsGuest ? 'ติดต่อ' : 'บัญชี'}
         </button>
       </nav>
 
@@ -3142,7 +3146,7 @@ const confirmRentalPurchase = async () => {
 
       {showBuyModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[100] flex items-center justify-center p-4 fade-in">
-          <div className="glass-panel border border-yellow-500/40 rounded-3xl p-8 max-w-sm w-full shadow-[0_0_40px_rgba(212,175,55,0.15)]">
+          <div className="glass-panel border border-yellow-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 max-w-sm w-full shadow-[0_0_40px_rgba(212,175,55,0.15)]">
             <h3 className="text-2xl font-black mb-2 text-white">ยืนยันการสั่งซื้อ</h3>
             <div className="w-12 h-1 bg-yellow-500 rounded-full mb-6"></div>
             
@@ -3177,7 +3181,7 @@ const confirmRentalPurchase = async () => {
 {/* 🔥 หน้าต่างยืนยันการเช่าไอดี */}
       {showRentalModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[100] flex items-center justify-center p-4 fade-in">
-          <div className="glass-panel border border-yellow-500/40 rounded-3xl p-8 max-w-sm w-full shadow-[0_0_40px_rgba(212,175,55,0.15)]">
+          <div className="glass-panel border border-yellow-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 max-w-sm w-full shadow-[0_0_40px_rgba(212,175,55,0.15)]">
             <h3 className="text-2xl font-black mb-2 text-white">เลือกระยะเวลาเช่า</h3>
             <p className="text-gray-400 text-sm mb-6">เกม: <span className="text-yellow-400 font-bold">{showRentalModal.name}</span></p>
             
@@ -3212,7 +3216,7 @@ const confirmRentalPurchase = async () => {
       )}
 
       {notification && (
-        <div className="fixed bottom-6 right-6 z-[110] flex items-center gap-3 px-6 py-4 rounded-xl font-bold glass-panel fade-in border border-white/10 shadow-2xl">
+        <div className="fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-[110] flex items-center gap-3 px-4 sm:px-6 py-3 sm:py-4 rounded-xl text-sm font-bold glass-panel fade-in border border-white/10 shadow-2xl">
           {notification.type === 'success' ? <CheckCircle size={20} className="text-green-400" /> : notification.type === 'warning' ? <AlertCircle size={20} className="text-yellow-400"/> : <AlertCircle size={20} className="text-red-400" />}
           <span className={notification.type === 'success' ? 'text-green-400' : notification.type === 'warning' ? 'text-yellow-400' : 'text-red-400'}>
             {notification.msg}
@@ -3221,7 +3225,7 @@ const confirmRentalPurchase = async () => {
       )}
 
       {recentPurchase && (
-        <div className="fixed bottom-6 left-6 z-[110] flex items-center gap-4 p-3 pr-6 rounded-2xl glass-panel border border-yellow-500/30 shadow-[0_0_20px_rgba(212,175,55,0.15)] fade-in max-w-sm">
+        <div className="fixed bottom-20 lg:bottom-6 left-3 right-3 sm:right-auto sm:left-6 z-[110] flex items-center gap-3 sm:gap-4 p-2.5 sm:p-3 sm:pr-6 rounded-2xl glass-panel border border-yellow-500/30 shadow-[0_0_20px_rgba(212,175,55,0.15)] fade-in sm:max-w-sm">
           {recentPurchase.productImage ? (
             <img src={recentPurchase.productImage} alt="product" className="w-16 h-16 object-cover rounded-xl border border-white/10" />
           ) : (
