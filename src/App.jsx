@@ -382,6 +382,14 @@ export default function SOCIETYxSHOP() {
   const [couponError, setCouponError] = useState('');
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [adminCoupons, setAdminCoupons] = useState([]);
+  const [savedCoupon, setSavedCoupon] = useState(() => {
+    try {
+      const raw = localStorage.getItem('savedDiscountCoupon');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  });
 
 // ⏱️ ระบบนับเวลาถอยหลังปุ่มขอ Steam Guard (ลดลงทีละ 1 วินาที)
 useEffect(() => {
@@ -718,8 +726,8 @@ useEffect(() => {
     } catch (err) {}
   };
 
-  const handleApplyCoupon = async (product) => {
-    const clean = couponInput.trim().toUpperCase();
+  const handleApplyCoupon = async (product, overrideCode) => {
+    const clean = String(overrideCode !== undefined ? overrideCode : couponInput).trim().toUpperCase();
     if (!clean) {
       setCouponError('กรุณากรอกโค้ดส่วนลด');
       return;
@@ -739,7 +747,9 @@ useEffect(() => {
       if (res.ok && data.valid) {
         setAppliedCoupon(data);
         setCouponError('');
-        showNotification(`✓ ใช้โค้ด ${data.code} ลด ${data.discountPercent}% (ประหยัด ฿${data.discountAmount})`, 'success');
+        if (overrideCode === undefined) {
+          showNotification(`✓ ใช้โค้ด ${data.code} ลด ${data.discountPercent}% (ประหยัด ฿${data.discountAmount})`, 'success');
+        }
       } else {
         setAppliedCoupon(null);
         setCouponError(data.message || 'โค้ดส่วนลดไม่ถูกต้อง');
@@ -1093,10 +1103,22 @@ const handleGetSteamGuard = async (orderId) => {
       return;
     }
 
-    setCouponInput('');
+    const isSteamProd = Boolean(
+      product.is499k ||
+      product.badge === 'ไอดีเช่า' ||
+      String(product.badge || '').toUpperCase().includes('STEAM') ||
+      String(product.category || '').toUpperCase().includes('STEAM')
+    );
     setAppliedCoupon(null);
     setCouponError('');
-    setShowBuyModal(product); 
+    if (!isSteamProd && savedCoupon && savedCoupon.code) {
+      setCouponInput(savedCoupon.code);
+      setShowBuyModal(product);
+      handleApplyCoupon(product, savedCoupon.code);
+    } else {
+      setCouponInput('');
+      setShowBuyModal(product);
+    }
   };
 
   const handleGenerateQR = async () => {
@@ -1153,9 +1175,16 @@ const handleGetSteamGuard = async (orderId) => {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setUser({ ...user, balance: data.newBalance });
-        showNotification(`✓ ${data.message}`, 'success');
-        setPromoCodeInput('');
+        if (data.type === 'discount_coupon' && data.coupon) {
+          setSavedCoupon(data.coupon);
+          try { localStorage.setItem('savedDiscountCoupon', JSON.stringify(data.coupon)); } catch (e) {}
+          showNotification(data.message, 'success');
+          setPromoCodeInput('');
+        } else {
+          setUser({ ...user, balance: data.newBalance });
+          showNotification(`✓ ${data.message}`, 'success');
+          setPromoCodeInput('');
+        }
       } else {
         showNotification(data.message || 'ใช้โค้ดไม่สำเร็จ', 'error');
       }
@@ -1231,6 +1260,10 @@ const handleGetSteamGuard = async (orderId) => {
       const data = await res.json();
       if (res.ok) { 
         setUser({ ...user, balance: data.newBalance }); 
+        if (usedCouponCode) {
+          setSavedCoupon(null);
+          try { localStorage.removeItem('savedDiscountCoupon'); } catch (e) {}
+        }
         showNotification(`✓ ซื้อ ${product.name} สำเร็จ! ไปที่ประวัติเพื่อรับของ`, 'success'); 
         loadOrders(); 
         loadProducts();
@@ -2888,8 +2921,8 @@ const confirmRentalPurchase = async () => {
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-sm">🎁</div>
                     <div>
-                      <h3 className="text-base font-bold text-white leading-tight">แลกโค้ดโบนัสเติมเงิน</h3>
-                      <p className="text-[11px] text-gray-400">กรอกโค้ดโปรโมชันเพื่อรับเครดิตเพิ่มทันที</p>
+                      <h3 className="text-base font-bold text-white leading-tight">แลกโค้ดโบนัส &amp; โค้ดส่วนลด (%)</h3>
+                      <p className="text-[11px] text-gray-400">ใส่ได้ทั้งโค้ดรับเครดิตฟรี และโค้ดส่วนลดสินค้า (%) ที่จะหักให้อัตโนมัติตอนสั่งซื้อ</p>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -2897,7 +2930,7 @@ const confirmRentalPurchase = async () => {
                       type="text"
                       value={promoCodeInput}
                       onChange={(e) => setPromoCodeInput(e.target.value)}
-                      placeholder="เช่น SOCIETY50"
+                      placeholder="เช่น SOCIETY50 หรือ SALE20"
                       className="flex-1 min-w-0 bg-[#0b0a07] border border-white/10 focus:border-yellow-500/60 rounded-xl px-4 py-3 text-white text-sm uppercase font-bold tracking-wider outline-none placeholder-gray-600"
                     />
                     <button
@@ -2905,9 +2938,32 @@ const confirmRentalPurchase = async () => {
                       disabled={loading || !promoCodeInput}
                       className="smooth-btn bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md disabled:opacity-45 whitespace-nowrap"
                     >
-                      {loading ? 'รอสักครู่...' : 'แลกโค้ด'}
+                      {loading ? 'รอสักครู่...' : 'ใช้โค้ด'}
                     </button>
                   </div>
+                  {savedCoupon && (
+                    <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-yellow-300 truncate">
+                          🎟️ เก็บโค้ดส่วนลด <span className="font-mono">{savedCoupon.code}</span> ({savedCoupon.discountType === 'percent' ? `ลด ${savedCoupon.discountValue}%` : `ลด ฿${savedCoupon.discountValue}`}) ไว้แล้ว
+                        </p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">
+                          ลดอัตโนมัติตอนกดซื้อสินค้าร้าน (ไม่รวม Steam) • หมดเขต {new Date(savedCoupon.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSavedCoupon(null);
+                          try { localStorage.removeItem('savedDiscountCoupon'); } catch (e) {}
+                        }}
+                        className="text-gray-400 hover:text-red-400 p-1 shrink-0"
+                        title="ลบโค้ดที่เก็บไว้"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* 🕒 Refill History Card */}
@@ -3997,17 +4053,32 @@ const confirmRentalPurchase = async () => {
                       }}
                       className="lg:col-span-5 space-y-3"
                     >
-                      <input type="text" name="couponCode" placeholder="รหัสโค้ด (เช่น SOC20, SALE10)" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white uppercase text-sm outline-none focus:border-yellow-500" required />
-                      <div className="grid grid-cols-2 gap-3">
-                        <select name="discountType" defaultValue="percent" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500">
-                          <option value="percent">ลดเป็นเปอร์เซ็นต์ (%)</option>
-                          <option value="fixed">ลดเป็นบาท (฿)</option>
-                        </select>
-                        <input type="number" name="discountValue" placeholder="จำนวน (เช่น 10 หรือ 20)" min="1" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" required />
+                      <div>
+                        <label className="text-xs text-gray-400 block mb-1">ชื่อรหัสโค้ด (ลูกค้าเอาไปกรอก)</label>
+                        <input type="text" name="couponCode" placeholder="เช่น SOC20, SALE10" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white uppercase text-sm outline-none focus:border-yellow-500" required />
                       </div>
                       <div className="grid grid-cols-2 gap-3">
-                        <input type="number" name="minPurchase" placeholder="ซื้อขั้นต่ำ (฿)" defaultValue="0" min="0" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" />
-                        <input type="number" name="maxUses" placeholder="จำนวนสิทธิ์" defaultValue="100" min="1" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" required />
+                        <div>
+                          <label className="text-xs text-gray-400 block mb-1">รูปแบบการลด</label>
+                          <select name="discountType" defaultValue="percent" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500">
+                            <option value="percent">ลดเป็นเปอร์เซ็นต์ (%)</option>
+                            <option value="fixed">ลดเป็นบาท (฿)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-400 block mb-1">มูลค่าที่ลด (% หรือ ฿)</label>
+                          <input type="number" name="discountValue" placeholder="เช่น 10 หรือ 20" min="1" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" required />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-xs text-gray-400 block mb-1">ยอดซื้อขั้นต่ำ (บาท) • 0 = ไม่มีขั้นต่ำ</label>
+                          <input type="number" name="minPurchase" placeholder="0" defaultValue="0" min="0" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-400 block mb-1">จำนวนสิทธิ์ที่ใช้ได้ (คน)</label>
+                          <input type="number" name="maxUses" placeholder="100" defaultValue="100" min="1" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" required />
+                        </div>
                       </div>
                       <div>
                         <label className="text-xs text-gray-400 block mb-1">วันและเวลาหมดเขตส่วนลด (บังคับระบุเพื่อโชว์กระตุ้นลูกค้า)</label>
