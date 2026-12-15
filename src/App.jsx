@@ -296,6 +296,7 @@ useEffect(() => {
 
   const [slipImage, setSlipImage] = useState(null);
   const [slipPreview, setSlipPreview] = useState(null);
+  const [mobileSlipSession, setMobileSlipSession] = useState(null);
   const [refillHistory, setRefillHistory] = useState([]);
 
   const [products, setProducts] = useState([]);
@@ -343,8 +344,30 @@ useEffect(() => {
       ]);
     });
 
+    socket.on('mobileRefillCompleted', (data) => {
+      setUser((prev) => {
+        if (prev && String(prev._id) === String(data.userId)) {
+          return { ...prev, balance: data.newBalance };
+        }
+        return prev;
+      });
+      setMobileSlipSession((prev) => {
+        if (prev && prev.sessionId === data.sessionId) {
+          setQrImage(null);
+          setRefillAmount('');
+          setSlipPreview(null);
+          setSlipImage(null);
+          showNotification(`✓ เติมเงินผ่านมือถือสำเร็จ! ยอด ฿${Number(data.amount).toFixed(2)}`, 'success');
+          loadRefillHistory();
+          return null;
+        }
+        return prev;
+      });
+    });
+
     return () => {
       socket.off('productSold');
+      socket.off('mobileRefillCompleted');
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -2295,9 +2318,72 @@ const confirmRentalPurchase = async () => {
                     <button 
                       onClick={submitSlip} 
                       disabled={!slipImage || loading} 
-                      className="w-full mt-4 bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-4 rounded-xl transition-all shadow-[0_0_15px_rgba(234,179,8,0.3)] disabled:opacity-50 disabled:shadow-none"
+                      className="w-full mt-4 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white font-bold py-4 rounded-xl transition-all shadow-[0_0_15px_rgba(217,119,6,0.3)] disabled:opacity-50 disabled:shadow-none"
                     >
                       {loading ? 'กำลังตรวจสอบสลิปด้วย AI...' : 'ยืนยันการเติมเงิน'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={async () => {
+                        setLoading(true);
+                        try {
+                          const res = await fetch(`${API_URL}/refill/mobile-session`, {
+                            method: 'POST',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              'Authorization': `Bearer ${localStorage.getItem('token')}`
+                            },
+                            body: JSON.stringify({ amount: expectedAmount })
+                          });
+                          const data = await res.json();
+                          if (res.ok && data.success) {
+                            setMobileSlipSession(data);
+                          } else {
+                            showNotification(data.message || 'สร้าง QR ส่งสลิปไม่สำเร็จ', 'error');
+                          }
+                        } catch (err) {
+                          showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+                        }
+                        setLoading(false);
+                      }}
+                      className="smooth-btn w-full mt-3 py-3 rounded-xl bg-white/5 hover:bg-yellow-500/15 border border-yellow-500/35 text-yellow-300 font-bold text-sm flex items-center justify-center gap-2 transition-all"
+                    >
+                      <Smartphone size={17} />
+                      <span>สแกน QR ส่งสลิปผ่านมือถือ</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* 📱 Modal QR ส่งสลิปผ่านมือถือ */}
+              {mobileSlipSession && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[160] flex items-center justify-center p-4 fade-in">
+                  <div className="glass-panel border border-yellow-500/40 rounded-2xl sm:rounded-3xl p-6 max-w-sm w-full text-center shadow-[0_0_50px_rgba(212,175,55,0.2)] space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-yellow-400 flex items-center gap-1.5">
+                        <Smartphone size={15} /> ส่งสลิปผ่านมือถือ
+                      </span>
+                      <button onClick={() => setMobileSlipSession(null)} className="text-gray-400 hover:text-white p-1">
+                        <X size={18} />
+                      </button>
+                    </div>
+                    <h3 className="text-lg font-black text-white">สแกน QR ด้วยกล้องมือถือ</h3>
+                    <p className="text-xs text-gray-400">
+                      เพื่อเปิดหน้าอัปโหลดสลิปสำหรับยอด <b className="text-yellow-400 font-mono-num">฿{Number(mobileSlipSession.amount).toFixed(2)}</b> (หน้านี้จะอัปเดตยอดเงินให้อัตโนมัติเมื่อส่งสำเร็จ)
+                    </p>
+                    <div className="bg-white p-3 rounded-2xl inline-block mx-auto shadow-lg">
+                      <img src={mobileSlipSession.qrImage} alt="Mobile Slip QR" className="w-52 h-52 rounded-lg" />
+                    </div>
+                    <div className="text-[11px] text-emerald-400 flex items-center justify-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                      กำลังรอรับสลิปจากมือถือ... (อายุลิงก์ 15 นาที)
+                    </div>
+                    <button
+                      onClick={() => setMobileSlipSession(null)}
+                      className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs"
+                    >
+                      ปิดหน้าต่างนี้
                     </button>
                   </div>
                 </div>

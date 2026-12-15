@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#040406" />
+  <title>ส่งสลิปผ่านมือถือ | SOCIETY×SHOP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Prompt', sans-serif;
+      background:
+        radial-gradient(ellipse 65% 40% at 0% 10%, rgba(212, 175, 55, 0.16), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 100% 90%, rgba(245, 158, 11, 0.12), transparent 70%),
+        #040406;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 430px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 2px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: linear-gradient(120deg, #fff 20%, #fde047 50%, #d4af37 80%, #fff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(245, 197, 66, 0.12);
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      color: #fcd34d;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+    }
+    .card {
+      background: rgba(13, 12, 9, 0.88);
+      border: 1px solid rgba(245, 197, 66, 0.22);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(16px);
+    }
+    .amount-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(245, 197, 66, 0.06);
+      border: 1px solid rgba(245, 197, 66, 0.25);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .amount-label { font-size: 12px; color: #9ca3af; }
+    .amount-user { font-size: 13px; color: #e5e7eb; font-weight: 600; margin-top: 2px; }
+    .amount-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 26px;
+      font-weight: 700;
+      color: #f5c542;
+    }
+    .dropzone {
+      border: 2px dashed rgba(245, 197, 66, 0.35);
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 18px;
+      padding: 26px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .dropzone:active { transform: scale(0.99); border-color: #f5c542; }
+    .dropzone-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 10px;
+      border-radius: 16px;
+      background: rgba(245, 197, 66, 0.14);
+      border: 1px solid rgba(245, 197, 66, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    .preview-wrap {
+      display: none;
+      margin-top: 14px;
+      text-align: center;
+    }
+    .preview-img {
+      max-height: 290px;
+      max-width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      object-fit: contain;
+    }
+    .btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 14px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(90deg, #d97706 0%, #ca8a04 50%, #b45309 100%);
+      border: 1px solid rgba(253, 224, 71, 0.3);
+      box-shadow: 0 8px 24px rgba(217, 119, 6, 0.32);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .msg {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      display: none;
+    }
+    .msg.error { display: block; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .msg.success { display: block; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+    .center-state {
+      text-align: center;
+      padding: 28px 16px;
+    }
+    .spinner {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 3.5px solid rgba(245, 197, 66, 0.18);
+      border-top-color: #f5c542;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <div class="brand">SOCIETY×SHOP</div>
+      <div class="status-pill"><span class="dot"></span> ส่งสลิปผ่านมือถือ</div>
+    </div>
+
+    <!-- Loading Session -->
+    <div id="loadingCard" class="card center-state">
+      <div class="spinner"></div>
+      <p style="font-size:14px;color:#d1d5db;">กำลังเชื่อมต่อรายการเติมเงิน...</p>
+    </div>
+
+    <!-- Error / Expired Session -->
+    <div id="expiredCard" class="card center-state" style="display:none;">
+      <div style="font-size:40px;margin-bottom:10px;">⚠️</div>
+      <h2 style="font-size:18px;margin-bottom:6px;">ลิงก์หมดอายุหรือไม่ถูกต้อง</h2>
+      <p id="expiredText" style="font-size:13px;color:#9ca3af;">กรุณากลับไปกดสร้าง QR ส่งสลิปผ่านมือถือใหม่บนหน้าเว็บหลัก</p>
+    </div>
+
+    <!-- Main Upload Card -->
+    <div id="uploadCard" class="card" style="display:none;">
+      <div class="amount-box">
+        <div>
+          <div class="amount-label">เติมเงินเข้าบัญชี</div>
+          <div id="userLabel" class="amount-user">-</div>
+        </div>
+        <div id="amountLabel" class="amount-val">฿0.00</div>
+      </div>
+
+      <input type="file" id="slipInput" accept="image/*" style="display:none;" />
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('slipInput').click()">
+        <div class="dropzone-icon">📸</div>
+        <div style="font-size:15px;font-weight:700;color:#fff;">แตะเพื่อเลือกรูปสลิปโอนเงิน</div>
+        <div style="font-size:12px;color:#9ca3af;margin-top:4px;">รองรับรูปสลิปจากทุกธนาคาร (ต้องเห็น QR และยอดเงินชัดเจน)</div>
+      </div>
+
+      <div id="previewWrap" class="preview-wrap">
+        <img id="previewImg" class="preview-img" alt="Slip Preview" />
+        <div style="margin-top:8px;">
+          <button type="button" onclick="document.getElementById('slipInput').click()" style="background:none;border:none;color:#fcd34d;font-family:'Prompt',sans-serif;font-size:12px;text-decoration:underline;cursor:pointer;">เปลี่ยนรูปสลิปใหม่</button>
+        </div>
+      </div>
+
+      <button id="submitBtn" class="btn" disabled>ยืนยันและตรวจสอบสลิป</button>
+      <div id="statusMsg" class="msg"></div>
+    </div>
+
+    <!-- Success Card -->
+    <div id="successCard" class="card center-state" style="display:none;">
+      <div style="font-size:48px;margin-bottom:10px;">✅</div>
+      <h2 style="font-size:20px;color:#6ee7b7;margin-bottom:6px;">เติมเงินสำเร็จแล้ว!</h2>
+      <p id="successText" style="font-size:14px;color:#e5e7eb;margin-bottom:12px;"></p>
+      <p style="font-size:12px;color:#9ca3af;">ยอดเงินบนหน้าเว็บหลักอัปเดตให้เรียบร้อยแล้ว คุณสามารถปิดหน้านี้ได้เลยครับ</p>
+    </div>
+
+    <p class="footer-note">SOCIETY×SHOP • ระบบตรวจสอบสลิปอัตโนมัติ 24 ชม.</p>
+  </div>
+
+  <script>
+    const API_URL = 'https://society-backend-dpj5.onrender.com/api';
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = (params.get('session') || '').trim();
+
+    const loadingCard = document.getElementById('loadingCard');
+    const expiredCard = document.getElementById('expiredCard');
+    const expiredText = document.getElementById('expiredText');
+    const uploadCard = document.getElementById('uploadCard');
+    const successCard = document.getElementById('successCard');
+    const successText = document.getElementById('successText');
+    const slipInput = document.getElementById('slipInput');
+    const previewWrap = document.getElementById('previewWrap');
+    const previewImg = document.getElementById('previewImg');
+    const dropzone = document.getElementById('dropzone');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusMsg = document.getElementById('statusMsg');
+
+    let selectedFile = null;
+
+    async function initSession() {
+      if (!sessionId) {
+        loadingCard.style.display = 'none';
+        expiredCard.style.display = 'block';
+        return;
+      }
+      try {
+        const res = await fetch(`${API_URL}/refill/mobile-session/${encodeURIComponent(sessionId)}`);
+        const data = await res.json();
+        loadingCard.style.display = 'none';
+        if (!res.ok || !data.ok) {
+          expiredText.textContent = data.message || expiredText.textContent;
+          expiredCard.style.display = 'block';
+          return;
+        }
+        if (data.status === 'verified') {
+          successText.textContent = data.message || `ยอดเงิน ฿${Number(data.amount).toFixed(2)} เข้าบัญชีเรียบร้อยแล้ว`;
+          successCard.style.display = 'block';
+          return;
+        }
+        document.getElementById('userLabel').textContent = data.username || 'สมาชิก';
+        document.getElementById('amountLabel').textContent = `฿${Number(data.amount).toFixed(2)}`;
+        uploadCard.style.display = 'block';
+      } catch (err) {
+        loadingCard.style.display = 'none';
+        expiredText.textContent = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง';
+        expiredCard.style.display = 'block';
+      }
+    }
+
+    slipInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        previewImg.src = ev.target.result;
+        previewWrap.style.display = 'block';
+        dropzone.style.display = 'none';
+        submitBtn.disabled = false;
+        statusMsg.className = 'msg';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    submitBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'กำลังตรวจสอบสลิป...';
+      statusMsg.className = 'msg';
+
+      try {
+        const fd = new FormData();
+        fd.append('slip', selectedFile);
+
+        const res = await fetch(`${API_URL}/refill/mobile-session/${encodeURIComponent(sessionId)}/upload`, {
+          method: 'POST',
+          body: fd
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          uploadCard.style.display = 'none';
+          successText.textContent = data.message || 'เติมเงินเข้าบัญชีสำเร็จ!';
+          successCard.style.display = 'block';
+        } else {
+          statusMsg.textContent = data.message || 'ตรวจสอบสลิปไม่ผ่าน กรุณาลองใหม่';
+          statusMsg.className = 'msg error';
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'ยืนยันและตรวจสอบสลิป';
+        }
+      } catch (err) {
+        statusMsg.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง';
+        statusMsg.className = 'msg error';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'ยืนยันและตรวจสอบสลิป';
+      }
+    });
+
+    initSession();
+  </script>
+</body>
+</html>
