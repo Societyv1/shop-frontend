@@ -565,6 +565,32 @@ useEffect(() => {
     } catch (err) {}
   };
 
+  const handleAdminResetPassword = async (userId, username, tag) => {
+    const newPassword = window.prompt(`🔑 ตั้งรหัสผ่านใหม่ให้ ${username}#${tag}\n\nกรุณาระบุรหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร):`);
+    if (!newPassword) return;
+    if (newPassword.trim().length < 4) {
+      return showNotification('❌ รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร', 'error');
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/admin/users/${userId}/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        body: JSON.stringify({ newPassword: newPassword.trim() })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showNotification(`✓ ${data.message}`, 'success');
+      } else {
+        showNotification(data.message || 'รีเซ็ตรหัสผ่านไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+    }
+    setLoading(false);
+  };
+
   const handleUpdateBalance = async (userId, username, tag, currentBalance, action) => {
     const actionText = action === 'add' ? 'เพิ่มเงินให้' : 'หักเงินจาก';
     const amount = prompt(`ต้องการ ${actionText} ${username}#${tag}\nยอดปัจจุบัน: ฿${currentBalance}\n\nระบุจำนวนเงินที่ต้องการ (บาท):`);
@@ -1138,7 +1164,7 @@ const confirmRentalPurchase = async () => {
 
           {authMode === 'forgot' ? (
             <div className="fade-in space-y-4">
-              <p className="text-gray-400 text-sm text-center mb-4">กรอกอีเมลที่ใช้สมัคร เพื่อรับรหัสผ่านชั่วคราว (OTP)</p>
+              <p className="text-gray-400 text-sm text-center mb-4">กรอกอีเมลที่ใช้สมัครเพื่อส่งคำขอรีเซ็ตรหัสผ่านถึงแอดมิน (ไม่ต้องรอเมล OTP)</p>
               <input 
                 type="email" 
                 placeholder="อีเมลของคุณ (Email)" 
@@ -1160,7 +1186,7 @@ const confirmRentalPurchase = async () => {
                     const data = await res.json();
                     if(res.ok) { 
                       showNotification(data.message, 'success'); 
-                      setAuthMode('reset'); 
+                      setForgotEmail('');
                     } else {
                       showNotification(data.message, 'error');
                     }
@@ -1170,11 +1196,19 @@ const confirmRentalPurchase = async () => {
                   setLoading(false);
                 }} 
                 disabled={loading} 
-                className="smooth-btn w-full mt-2 py-4 bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-bold text-lg rounded-xl shadow-[0_0_15px_rgba(212,175,55,0.3)] disabled:opacity-50"
+                className="smooth-btn w-full mt-2 py-4 bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-bold text-base rounded-xl shadow-[0_0_15px_rgba(212,175,55,0.3)] disabled:opacity-50"
               >
-                {loading ? 'กำลังส่งอีเมล...' : 'ส่งรหัส OTP'}
+                {loading ? 'กำลังส่งคำขอ...' : 'ส่งคำขอรีเซ็ตรหัสผ่านถึงแอดมิน'}
               </button>
-              <button onClick={() => setAuthMode('login')} className="w-full mt-4 text-gray-500 text-sm hover:text-white transition-colors">
+              <a
+                href={STORE_LINKS.discord}
+                target="_blank"
+                rel="noreferrer"
+                className="smooth-btn w-full py-3.5 bg-[#5865F2]/20 border border-[#5865F2]/50 text-[#7289da] hover:bg-[#5865F2] hover:text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors"
+              >
+                💬 ทัก Discord เพื่อรับรหัสผ่านใหม่
+              </a>
+              <button onClick={() => setAuthMode('login')} className="w-full mt-2 text-gray-500 text-sm hover:text-white transition-colors">
                 ← กลับไปหน้าเข้าสู่ระบบ
               </button>
             </div>
@@ -2936,6 +2970,13 @@ const confirmRentalPurchase = async () => {
                               title="เพิ่มเงิน"
                             >
                               <Plus size={16} />
+                            </button>
+                            <button 
+                              onClick={() => handleAdminResetPassword(u._id, u.username, u.tag || '0000')}
+                              className="bg-yellow-500/10 hover:bg-yellow-500 text-yellow-400 hover:text-black p-2 rounded-lg transition-colors border border-yellow-500/20"
+                              title="รีเซ็ตรหัสผ่านลูกค้า"
+                            >
+                              <Key size={16} />
                             </button>
                           </div>
                         </td>
