@@ -1766,156 +1766,184 @@ const confirmRentalPurchase = async () => {
 
         
         {currentPage === 'shop' && (
-          <div className="fade-in">
+          <div className="fade-in space-y-6">
             {announcements.length > 0 && (
-              <div className="space-y-3 mb-8">
+              <div className="space-y-2.5">
                 {announcements.map((item) => (
-                  <div key={item._id} className="glass-panel border border-yellow-500/30 bg-yellow-500/5 px-6 py-4 rounded-2xl flex items-center justify-between fade-in">
-                    <div className="flex items-center gap-3">
-                      <span className="text-yellow-500 text-xl">📢</span>
-                      <p className="text-gray-200 text-sm md:text-base font-medium">{item.message}</p>
+                  <div key={item._id} className="glass-panel border border-yellow-500/30 bg-yellow-500/[0.06] px-4 sm:px-6 py-3.5 rounded-2xl flex items-center justify-between gap-3 fade-in">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="text-yellow-400 text-lg shrink-0">📢</span>
+                      <p className="text-gray-200 text-xs sm:text-sm md:text-base font-medium truncate">{item.message}</p>
                     </div>
-                    <span className="text-xs text-gray-500 whitespace-nowrap">{new Date(item.createdAt).toLocaleDateString('th-TH')}</span>
+                    <span className="text-[11px] text-gray-500 whitespace-nowrap font-mono-num">{new Date(item.createdAt).toLocaleDateString('th-TH')}</span>
                   </div>
                 ))}
               </div>
             )}
 
-            {isGuest && (
-               <div className="bg-yellow-500/10 border border-yellow-500/30 text-yellow-500 px-6 py-4 rounded-2xl mb-6 flex items-center justify-between">
-                 <span className="font-bold flex items-center gap-2"><User size={20}/> โหมดเยี่ยมชม (Guest)</span>
-                 <button onClick={() => setCurrentPage('auth')} className="text-sm underline hover:text-white">
-                   เข้าสู่ระบบเพื่อใช้งานเต็มรูปแบบ
-                 </button>
-               </div>
+            {activeIsGuest && (
+              <div className="glass-panel border border-yellow-500/30 bg-yellow-500/[0.06] text-yellow-400 px-4 sm:px-6 py-3.5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="font-bold text-xs sm:text-sm flex items-center gap-2"><User size={18}/> โหมดเยี่ยมชม (Guest)</span>
+                <button onClick={() => { setIsGuest(false); setAuthMode('login'); setCurrentPage('auth'); }} className="text-xs sm:text-sm font-semibold underline hover:text-white text-left sm:text-right">
+                  เข้าสู่ระบบเพื่อสั่งซื้อสินค้า →
+                </button>
+              </div>
             )}
 
-            <h2 className="text-3xl font-black mb-6">ร้านค้า (SHOP)</h2>
-            
-            {/* 🔥 ช่องค้นหาสินค้า */}
-            <div className="mb-6 w-full max-w-md">
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="🔍 ค้นหาชื่อเกม..."
-                  value={searchTerm}
-                  onChange={(e) => { setSearchTerm(e.target.value); setShopPage(1); }}
-                  className="w-full bg-gray-900/80 border border-gray-700 text-white px-4 py-2 rounded-lg focus:outline-none focus:border-yellow-500 transition-colors"
-                />
-                {searchTerm && (
-                  <button 
-                    onClick={() => { setSearchTerm(''); setShopPage(1); }}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
+            {/* 🔥 Shop Header + Search Bar (สไตล์เดียวกับหน้า Home) */}
+            <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-white/10 space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-1.5 h-9 rounded-full bg-gradient-to-b from-yellow-300 to-amber-600 shrink-0"></div>
+                  <div>
+                    <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white leading-tight">ร้านค้าทั้งหมด</h2>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      พบ <span className="text-yellow-400 font-bold font-mono-num">{shopFilteredSorted.length}</span> รายการ • จัดส่งอัตโนมัติ 24 ชม.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Search Input */}
+                <div className="relative w-full md:w-80">
+                  <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-yellow-400/80 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="ค้นหาชื่อเกม หรือสินค้า..."
+                    value={searchTerm}
+                    onChange={(e) => { setSearchTerm(e.target.value); setShopPage(1); }}
+                    className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500/60 text-white text-xs sm:text-sm pl-10 pr-9 py-2.5 rounded-full focus:outline-none transition-all placeholder-gray-500"
+                  />
+                  {searchTerm && (
+                    <button
+                      onClick={() => { setSearchTerm(''); setShopPage(1); }}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Category Filter Pills */}
+              <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                {categories.map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => { setSelectedCategory(cat); setShopPage(1); }}
+                    className={`smooth-btn px-4 py-2 rounded-full text-xs sm:text-sm whitespace-nowrap transition-all ${
+                      selectedCategory === cat
+                        ? 'bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black font-bold shadow-[0_0_18px_rgba(212,175,55,0.35)]'
+                        : 'bg-[#0d0c09] text-gray-300 hover:text-yellow-300 border border-white/10 hover:border-yellow-500/40'
+                    }`}
                   >
-                    ✕
+                    {cat}
                   </button>
-                )}
+                ))}
               </div>
             </div>
 
-            <div className="flex gap-3 mb-8 overflow-x-auto py-6 px-2 -my-4 -mx-2 scrollbar-hide">
-              {categories.map(cat => (
-                <button 
-                  key={cat} 
-                  onClick={() => { setSelectedCategory(cat); setShopPage(1); }} 
-                  className={`smooth-btn px-6 py-2.5 rounded-xl whitespace-nowrap transition-all ${
-                    selectedCategory === cat 
-                      ? 'bg-yellow-500 text-black font-bold shadow-[0_0_20px_rgba(234,179,8,0.5)] scale-105' 
-                      : 'glass-panel text-gray-300 hover:text-white border border-white/5 hover:shadow-[0_0_15px_rgba(255,255,255,0.1)]'
+            {/* 🛍️ Product Grid (3x3 = 9 ชิ้น/หน้า โทนดำ-ทองเข้ากับหน้า Home) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              {paginatedShopProducts.map((product) => (
+                <div
+                  key={product._id}
+                  className={`smooth-hover glass-panel rounded-2xl p-4 flex flex-col justify-between border transition-all group relative ${
+                    product.isPinned
+                      ? 'border-yellow-500/45 shadow-[0_0_24px_rgba(212,175,55,0.12)]'
+                      : 'border-white/10 hover:border-yellow-500/45'
                   }`}
                 >
-                  {cat}
-                </button>
-              ))}
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {paginatedShopProducts.map((product, index) => (
-                <div key={product._id} className={`smooth-hover glass-panel rounded-2xl p-4 flex flex-col border-white/5 overflow-hidden group relative ${product.isPinned ? 'border-yellow-500/50 shadow-[0_0_20px_rgba(212,175,55,0.15)]' : ''}`} style={{animationDelay: `${index * 0.1}s`}}>
-                  
-                  {/* 🔥 ถ้าเกมไหนถูกปักหมุด ให้มีป้ายพิเศษโชว์เด่นๆ */}
-                  {product.isPinned && (
-                    <div className="absolute top-3 left-3 z-10 bg-gradient-to-r from-yellow-500 to-amber-600 text-black px-3 py-1 rounded-full text-xs font-black shadow-lg flex items-center gap-1">
-                      ⭐ เกมฮิตแนะนำ
-                    </div>
-                  )}
-
-                  {product.image ? (
-                    
-                    <div className="w-full h-48 mb-4 rounded-xl overflow-hidden relative">
-                      <img 
-                      
-                        src={product.image} 
-                        alt={product.name} 
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#151518] via-transparent to-transparent"></div>
-                      
-                      {/* กล่องใส่ป้ายเตือนต่างๆ */}
-                      <div className="absolute top-3 right-3 flex flex-col items-end gap-1">
-                        {product.badge && (
-                          <div className="bg-yellow-500 text-black px-3 py-1 rounded-full text-xs font-black shadow-lg">
-                            {product.badge}
-                          </div>
-                        )}
-                        
-                        {/* 🔥 ป้ายเตือน Denuvo */}
-                        {product.denuvo && (
-                          <div className="bg-red-600/90 text-white px-3 py-1 rounded-full text-[10px] font-bold shadow-lg animate-pulse flex items-center gap-1 backdrop-blur-sm border border-red-400/50">
-                            <AlertCircle size={12} /> ติด Denuvo
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex justify-end mb-2">
-                      {product.badge && <span className="bg-yellow-500/10 text-yellow-400 border border-yellow-500/30 px-3 py-1 rounded-full text-xs font-bold mt-2 mr-2">{product.badge}</span>}
-                    </div>
-                  )}
-                  
-                  <div className="flex-1 flex flex-col justify-between px-2">
-                    <div>
-                      <h3 className="text-xl font-bold text-white mb-2">{product.name}</h3>
-                      <p className="text-gray-400 text-sm mb-6 leading-relaxed line-clamp-2">{product.description}</p>
-                    </div>
-                    
-                    <div className="flex justify-between items-end mt-4 pt-4 border-t border-white/10">
-                    <div>
-                      <span className="text-2xl font-black text-yellow-400 eng-num block">฿{product.price}</span>
-                      
-                      <div className="mt-1 space-y-0.5">
-                        <span className="text-[10px] text-gray-500 eng-num flex items-center gap-1 uppercase tracking-tighter">
-                          <ShoppingBag size={10} /> ขายแล้ว {product.soldCount || 0} ชิ้น
+                  {/* Top Badges Row */}
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {product.isPinned ? (
+                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-yellow-500/15 text-yellow-400 border border-yellow-500/35">
+                          ♥ ยอดฮิต
                         </span>
-                        {/* 🔥 เช็กว่าเป็นไอดีเช่าให้เปลี่ยนข้อความเตือนให้เช็กคิว */}
+                      ) : product.badge ? (
+                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          {product.badge}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-yellow-500/10 text-yellow-300 border border-yellow-500/25">
+                          + พร้อมส่ง
+                        </span>
+                      )}
+
+                      {product.denuvo && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/35 flex items-center gap-1">
+                          <AlertCircle size={10} /> Denuvo
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-gray-400 bg-white/5 border border-white/5 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                      {product.category}
+                    </span>
+                  </div>
+
+                  {/* Thumbnail */}
+                  <div className="relative aspect-[16/10] w-full mb-3.5 rounded-xl overflow-hidden bg-black/60 border border-white/5">
+                    <img
+                      src={product.image || '/images/5.jpg'}
+                      alt={product.name}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b10]/80 via-transparent to-transparent"></div>
+                  </div>
+
+                  {/* Content & Action */}
+                  <div className="flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="text-base sm:text-lg font-bold text-white line-clamp-1 mb-1" title={product.name}>
+                        {product.name}
+                      </h3>
+                      <p className="text-gray-400 text-xs leading-relaxed line-clamp-2 min-h-[32px]">
+                        {product.description || 'สินค้าดิจิทัลพร้อมจัดส่งอัตโนมัติ 24 ชม.'}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3.5 border-t border-white/10 space-y-3">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-xl sm:text-2xl font-black text-white font-mono-num">
+                          ฿{Number(product.price).toFixed(2)}
+                        </span>
+                        <span className="text-[11px] text-gray-400 font-mono-num">
+                          ขายแล้ว {product.soldCount || 0} ชิ้น
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[11px] text-gray-400">
                         {product.badge === 'ไอดีเช่า' ? (
-                          <span className="text-[10px] text-yellow-400 font-bold flex items-center gap-1">
-                             🔍 กดปุ่มสั่งซื้อเพื่อเช็กคิวว่าง
+                          <span className="inline-flex items-center gap-1.5 text-yellow-400 font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span> กดสั่งซื้อเพื่อเช็กคิวว่าง
                           </span>
                         ) : product.stock === 'unlimited' ? (
-                          <span className="text-[10px] text-green-500 font-bold flex items-center gap-1">
-                             ✓ สินค้าพร้อมส่ง
+                          <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> พร้อมขาย • ไม่จำกัด
+                          </span>
+                        ) : product.stock > 0 ? (
+                          <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> พร้อมขาย • คงเหลือ {product.stock} ชิ้น
                           </span>
                         ) : (
-                          <span className={`text-[10px] font-bold flex items-center gap-1 ${product.stock > 0 ? 'text-blue-400' : 'text-red-500'}`}>
-                             {product.stock > 0 ? `📦 คงเหลือ ${product.stock} ชิ้น` : '✗ สินค้าหมด'}
+                          <span className="inline-flex items-center gap-1.5 text-red-400 font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span> สินค้าหมดชั่วคราว
                           </span>
                         )}
                       </div>
-                    </div>
 
-                    <button 
-                      onClick={() => handleBuy(product)} 
-                      disabled={product.stock === 0}
-                      className={`smooth-btn font-bold px-6 py-2.5 rounded-xl shadow-[0_0_15px_rgba(212,175,55,0.2)] ${
-                        product.stock === 0 
-                        ? 'bg-gray-700 text-gray-400 cursor-not-allowed shadow-none' 
-                        : 'bg-gradient-to-r from-yellow-400 to-yellow-600 text-black'
-                      }`}
-                    >
-                      {product.stock === 0 ? 'สินค้าหมด' : 'สั่งซื้อ'}
-                    </button>
-                  </div>
+                      <button
+                        onClick={() => handleBuy(product)}
+                        disabled={product.stock === 0}
+                        className={`smooth-btn w-full py-2.5 rounded-xl font-black text-sm transition-all ${
+                          product.stock === 0
+                            ? 'bg-white/5 text-gray-500 border border-white/5 cursor-not-allowed'
+                            : 'bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black shadow-[0_6px_20px_rgba(212,175,55,0.28)]'
+                        }`}
+                      >
+                        {product.stock === 0 ? 'สินค้าหมด' : 'สั่งซื้อสินค้า'}
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
