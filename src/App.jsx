@@ -260,7 +260,7 @@ useEffect(() => {
   const [ticketSoldCount, setTicketSoldCount] = useState(0);
   const [discordWidget, setDiscordWidget] = useState(null);
   // ใส่ Discord Server (Guild) ID ของร้านเพื่อดึงจำนวนและรายชื่อคนออนไลน์จริงอัตโนมัติ (ต้องเปิด Server Settings -> Widget ก่อน)
-  const DISCORD_GUILD_ID = '';
+  const DISCORD_GUILD_ID = '1486198151378370622';
 
   const [adminStats, setAdminStats] = useState(null);
   const [adminUsers, setAdminUsers] = useState([]); 
