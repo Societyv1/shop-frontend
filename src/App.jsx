@@ -375,8 +375,6 @@ export default function SOCIETYxSHOP() {
   const [rentalSummary, setRentalSummary] = useState(null);
   const [rentalStartInput, setRentalStartInput] = useState('');
   const [rentalStatuses, setRentalStatuses] = useState({});
-  const [realReviews, setRealReviews] = useState([]);
-  const [reviewStats, setReviewStats] = useState({ averageRating: 5.0, totalCount: 0 });
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponError, setCouponError] = useState('');
@@ -513,7 +511,6 @@ useEffect(() => {
     loadRecentOrders();
     loadDiscordWidget();
     loadRentalStatuses();
-    loadRealReviews();
 
     const handleDiscordCallback = async () => {
       const hash = window.location.hash || '';
@@ -697,20 +694,6 @@ useEffect(() => {
       if (res.ok) {
         const data = await res.json();
         if (data && data.statuses) setRentalStatuses(data.statuses);
-      }
-    } catch (err) {}
-  };
-
-  const loadRealReviews = async () => {
-    try {
-      const res = await fetch(`${API_URL}/reviews`);
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.reviews)) setRealReviews(data.reviews);
-        setReviewStats({
-          averageRating: Number(data.averageRating) || 5.0,
-          totalCount: Number(data.totalCount) || 0
-        });
       }
     } catch (err) {}
   };
@@ -2301,65 +2284,6 @@ const confirmRentalPurchase = async () => {
                 })}
               </div>
             </section>
-
-            {/* 6.5 Real Customer Reviews from Web Ticket */}
-            {realReviews.length > 0 && (
-              <section className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-1.5 h-9 rounded-full bg-gradient-to-b from-yellow-300 via-yellow-500 to-amber-700 shadow-[0_0_12px_rgba(245,197,66,0.45)] shrink-0"></div>
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-widest text-yellow-400">VERIFIED REVIEWS</p>
-                      <h3 className="text-2xl sm:text-3xl font-black text-white">รีวิวจากลูกค้าจริง</h3>
-                    </div>
-                  </div>
-                  <div className="inline-flex items-center gap-2.5 bg-[#0b0a07] border border-yellow-500/25 px-4 py-2 rounded-2xl w-fit">
-                    <span className="text-yellow-400 text-base">★</span>
-                    <span className="text-white font-black eng-num text-base">{reviewStats.averageRating.toFixed(1)}</span>
-                    <span className="text-xs text-gray-400">/ 5.0</span>
-                    <span className="text-xs text-gray-500">({reviewStats.totalCount} รีวิวยืนยันแล้ว)</span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                  {realReviews.slice(0, 6).map((rev) => (
-                    <div key={rev.id} className="bg-[#0a0a0f]/90 border border-white/[0.08] hover:border-yellow-500/30 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all shadow-lg">
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            {rev.customerAvatar ? (
-                              <img src={rev.customerAvatar} alt={rev.customerName} className="w-9 h-9 rounded-full object-cover border border-yellow-500/30 shrink-0" />
-                            ) : (
-                              <div className="w-9 h-9 rounded-full bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-400 font-black text-sm shrink-0">
-                                {(rev.customerName || 'C').charAt(0).toUpperCase()}
-                              </div>
-                            )}
-                            <div className="min-w-0">
-                              <p className="text-sm font-bold text-white truncate">{rev.customerName}</p>
-                              <p className="text-[11px] text-emerald-400 flex items-center gap-1">
-                                <CheckCircle size={10} /> ผู้ซื้อจริง (Verified)
-                              </p>
-                            </div>
-                          </div>
-                          <span className="text-yellow-400 text-xs tracking-wider shrink-0">
-                            {'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}
-                          </span>
-                        </div>
-                        <p className="text-gray-300 text-xs sm:text-sm leading-relaxed line-clamp-3">
-                          &ldquo;{rev.comment}&rdquo;
-                        </p>
-                      </div>
-                      <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2 text-[11px]">
-                        <span className="text-yellow-400/90 font-semibold truncate">{rev.productName}</span>
-                        <span className="text-gray-500 shrink-0 eng-num">
-                          {new Date(rev.createdAt).toLocaleDateString('th-TH', { day: '2-digit', month: 'short' })}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
 
             {/* 7. Pre-Footer CTA Banner */}
             <section className="rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 md:p-14 text-center relative overflow-hidden border border-white/10 bg-gradient-to-r from-yellow-950/35 via-[#0d0b07] to-amber-950/30">
