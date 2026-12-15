@@ -266,6 +266,20 @@ useEffect(() => {
   const [adminUsers, setAdminUsers] = useState([]); 
   const [userSearch, setUserSearch] = useState("");
   const [adminProductSearch, setAdminProductSearch] = useState("");
+  const [adminTab, setAdminTab] = useState("products");
+  const [adminProductCat, setAdminProductCat] = useState("ทั้งหมด");
+  const [productModalMode, setProductModalMode] = useState(null); // null | 'create' | 'edit'
+  const [productForm, setProductForm] = useState({
+    _id: '',
+    name: '',
+    price: '',
+    category: 'PUBG PC',
+    badge: '',
+    image: '/images/5.jpg',
+    description: '',
+    apiStock: '',
+    isPinned: false
+  });
   const [bulkKeys, setBulkKeys] = useState("");
   const [selectedAdminProduct, setSelectedAdminProduct] = useState("CMD SOCIETY");
 
@@ -446,6 +460,89 @@ useEffect(() => {
   };
 
 // 🔥 ฟังก์ชันสำหรับกดปักหมุด / ยกเลิกปักหมุดสินค้า
+  // 🔥 เปิดหน้าต่างเพิ่มสินค้าใหม่
+  const openCreateProductModal = () => {
+    setProductForm({
+      _id: '',
+      name: '',
+      price: '',
+      category: 'PUBG PC',
+      badge: 'NEW',
+      image: '/images/5.jpg',
+      description: '',
+      apiStock: '',
+      isPinned: false
+    });
+    setProductModalMode('create');
+  };
+
+  // 🔥 เปิดหน้าต่างแก้ไขข้อมูลสินค้าครบทุกช่อง
+  const openEditProductModal = (p) => {
+    setProductForm({
+      _id: p._id,
+      name: p.name || '',
+      price: p.price !== undefined ? String(p.price) : '',
+      category: p.category || 'ทั่วไป',
+      badge: p.badge || '',
+      image: p.image || '',
+      description: p.description || '',
+      apiStock: p.is499k ? String(p.apiStock || 0) : '',
+      isPinned: Boolean(p.isPinned)
+    });
+    setProductModalMode('edit');
+  };
+
+  // 🔥 บันทึกการเพิ่มหรือแก้ไขสินค้า
+  const handleSaveProductForm = async (e) => {
+    e.preventDefault();
+    const numPrice = parseFloat(productForm.price);
+    if (!productForm.name.trim() || isNaN(numPrice) || numPrice < 0) {
+      return showNotification('❌ กรุณากรอกชื่อสินค้าและราคาที่ถูกต้อง', 'error');
+    }
+
+    setLoading(true);
+    try {
+      const isEdit = productModalMode === 'edit' && productForm._id;
+      const url = isEdit
+        ? `${API_URL}/admin/products/${productForm._id}`
+        : `${API_URL}/admin/products`;
+      const method = isEdit ? 'PUT' : 'POST';
+
+      const payload = {
+        name: productForm.name.trim(),
+        price: numPrice,
+        category: productForm.category.trim() || 'ทั่วไป',
+        badge: productForm.badge.trim(),
+        image: productForm.image.trim() || '/images/5.jpg',
+        description: productForm.description.trim(),
+        isPinned: Boolean(productForm.isPinned)
+      };
+      if (productForm.apiStock !== '' && !isNaN(parseInt(productForm.apiStock, 10))) {
+        payload.apiStock = parseInt(productForm.apiStock, 10);
+      }
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showNotification(`✓ ${data.message || (isEdit ? 'แก้ไขสินค้าสำเร็จ!' : 'เพิ่มสินค้าใหม่สำเร็จ!')}`, 'success');
+        setProductModalMode(null);
+        loadProducts();
+      } else {
+        showNotification(data.message || 'บันทึกสินค้าไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+    }
+    setLoading(false);
+  };
+
   // 🔥 ฟังก์ชันปรับเปลี่ยนราคาสินค้า
   const handleUpdatePrice = async (productId, productName, currentPrice) => {
     const input = window.prompt(`ระบุราคาใหม่สำหรับ "${productName}" (บาท):`, currentPrice);
@@ -2675,413 +2772,605 @@ const confirmRentalPurchase = async () => {
         )}
 
         {currentPage === 'admin' && user?.isAdmin && (
-          <div className="fade-in space-y-8 pb-10">
-            <h2 className="text-3xl font-black mb-6 flex items-center gap-2">👑 ระบบแอดมิน</h2>
+          <div className="fade-in space-y-6 pb-10">
 
-            {/* 🔥 ปุ่มดูดของจาก 499K */}
-            <button 
-              onClick={async () => {
-                setLoading(true);
-                try {
-                  const res = await fetch(`${API_URL}/admin/sync-499k`, { 
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } 
-                  });
-                  const data = await res.json();
-                  if(res.ok) { 
-                    showNotification(`✓ ${data.message}`, "success"); 
-                    loadProducts(); // รีเฟรชหน้าร้านทันที
-                  } else {
-                    showNotification(`❌ ${data.message}`, "error"); 
-                  }
-                } catch (err) {
-                  showNotification("❌ เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ", "error");
-                }
-                setLoading(false);
-              }} 
-              disabled={loading}
-              className="bg-purple-600 text-white px-5 py-3 rounded-xl mb-4 font-bold hover:bg-purple-500 transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20 disabled:opacity-50"
-            >
-              <RefreshCw size={20} className={loading ? "animate-spin" : ""} />
-              {loading ? 'กำลังซิงค์ข้อมูล...' : 'ซิงค์สินค้าจากโกดัง 499K เข้าร้าน'}
-            </button>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="glass-panel p-6 rounded-2xl border-white/5">
-                <p className="text-gray-400 text-sm">ยอดขายรวม</p>
-                <p className="text-2xl font-black text-yellow-500 eng-num">฿{adminStats?.totalSales || 0}</p>
-              </div>
-              
-              <div className="glass-panel p-6 rounded-2xl border-white/5">
-                <p className="text-gray-400 text-sm">สมาชิกทั้งหมด</p>
-                <p className="text-2xl font-black text-white eng-num">{adminStats?.usersCount || 0} คน</p>
-              </div>
-            </div>
-
-            <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5 mt-8">
-              <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-6">
-                <h3 className="text-xl font-bold flex items-center gap-2"><User size={20}/> จัดการผู้ใช้งาน & เติมเงิน</h3>
-                
-                <div className="relative">
-                  <input 
-                    type="text" 
-                    placeholder="ค้นหาชื่อ หรือ Tag..." 
-                    value={userSearch}
-                    onChange={(e) => setUserSearch(e.target.value)}
-                    className="pl-10 pr-4 py-2 bg-black/50 border border-white/10 rounded-xl text-white outline-none focus:border-yellow-500 w-full md:w-64"
-                  />
-                  <Search size={18} className="absolute left-3 top-2.5 text-gray-500" />
-                </div>
-              </div>
-
-              <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5 mt-8 mb-8">
-                <h3 className="text-xl font-bold mb-4 flex items-center gap-2">🎁 สร้างโค้ดเติมเงิน (Promo Code)</h3>
-                <form onSubmit={async (e) => {
-                  e.preventDefault();
-                  const code = e.target.promoCode.value;
-                  const bonus = e.target.bonusAmount.value;
-                  const uses = e.target.maxUses.value;
-                  const expiresAt = e.target.expiresAt.value;
-
-                  try {
-                    const res = await fetch(`${API_URL}/admin/promo-codes`, {
-                      method: 'POST',
-                      headers: { 
-                        'Content-Type': 'application/json', 
-                        'Authorization': `Bearer ${localStorage.getItem('token')}` 
-                      },
-                      body: JSON.stringify({ code, bonusAmount: bonus, maxUses: uses, expiresAt })
-                    });
-                    const data = await res.json();
-                    if (res.ok) {
-                      showNotification(`✓ ${data.message}`, 'success');
-                      e.target.reset();
-                    } else {
-                      showNotification(data.message || 'สร้างโค้ดไม่สำเร็จ', 'error');
-                    }
-                  } catch (err) {
-                    showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
-                  }
-                }} className="space-y-4">
-                  <input 
-                    type="text" 
-                    name="promoCode" 
-                    placeholder="ชื่อโค้ด (เช่น FREE50)" 
-                    className="w-full bg-black/50 border border-white/10 p-3.5 rounded-xl text-white uppercase outline-none focus:border-yellow-500" 
-                    required 
-                  />
-                  <input 
-                    type="number" 
-                    name="bonusAmount" 
-                    placeholder="จำนวนเงินโบนัสที่จะได้รับ (บาท)" 
-                    className="w-full bg-black/50 border border-white/10 p-3.5 rounded-xl text-white outline-none focus:border-yellow-500" 
-                    required 
-                  />
-                  <input 
-                    type="number" 
-                    name="maxUses" 
-                    placeholder="จำนวนครั้งที่ใช้ได้ (เช่น 50 ครั้ง)" 
-                    className="w-full bg-black/50 border border-white/10 p-3.5 rounded-xl text-white outline-none focus:border-yellow-500" 
-                    defaultValue="100" 
-                    required 
-                  />
-                  <div className="space-y-2">
-                    <label className="text-xs text-gray-400">วันและเวลาหมดอายุ (ไม่ใส่ = ไม่มีวันหมดอายุ)</label>
-                    <input 
-                      type="datetime-local" 
-                      name="expiresAt" 
-                      className="w-full bg-black/50 border border-white/10 p-3.5 rounded-xl text-white outline-none focus:border-yellow-500" 
-                    />
-                  </div>
-                  <button type="submit" className="w-full py-4 bg-yellow-500 text-black font-black rounded-xl hover:bg-yellow-400 transition-all shadow-lg">
-                    ยืนยันการสร้างโค้ด
-                  </button>
-                </form>
-              </div>
-
-              <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5 mb-8">
-                <h3 className="text-xl font-bold mb-4 flex items-center gap-2">📢 จัดการประกาศหน้าเว็บ (Announcements)</h3>
-                
-                <form onSubmit={async (e) => {
-                  e.preventDefault();
-                  const message = e.target.announceMessage.value;
-                  try {
-                    const res = await fetch(`${API_URL}/admin/announcements`, {
-                      method: 'POST',
-                      headers: { 
-                        'Content-Type': 'application/json', 
-                        'Authorization': `Bearer ${localStorage.getItem('token')}` 
-                      },
-                      body: JSON.stringify({ message })
-                    });
-                    const data = await res.json();
-                    if (res.ok) {
-                      showNotification(`✓ ${data.message}`, 'success');
-                      e.target.reset();
-                      loadAnnouncements();
-                    } else {
-                      showNotification(data.message || 'สร้างประกาศไม่สำเร็จ', 'error');
-                    }
-                  } catch (err) {
-                    showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
-                  }
-                }} className="space-y-4 mb-6">
-                  <textarea 
-                    name="announceMessage" 
-                    placeholder="ข้อความประกาศ เช่น แจกโค้ดส่วนลดฟรี 50 บาท รีบใช้ก่อนหมดเขต!" 
-                    className="w-full h-24 bg-black/50 border border-white/10 p-4 rounded-xl text-white outline-none focus:border-yellow-500"
-                    required
-                  ></textarea>
-                  <button type="submit" className="w-full py-4 bg-yellow-500 text-black font-black rounded-xl hover:bg-yellow-400 transition-all shadow-lg">
-                    โพสต์ประกาศหน้าเว็บ
-                  </button>
-                </form>
-
-                <div className="space-y-3">
-                  {announcements.map((item) => (
-                    <div key={item._id} className="bg-black/40 border border-white/5 p-4 rounded-2xl flex items-center justify-between gap-4">
-                      <div>
-                        <p className="text-white font-medium text-sm">{item.message}</p>
-                        <span className="text-xs text-gray-500">{new Date(item.createdAt).toLocaleString('th-TH')}</span>
-                      </div>
-                      <button 
-                        onClick={async () => {
-                          if (!window.confirm('ต้องการลบประกาศนี้ใช่หรือไม่?')) return;
-                          try {
-                            const res = await fetch(`${API_URL}/admin/announcements/${item._id}`, {
-                              method: 'DELETE',
-                              headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                            });
-                            if (res.ok) {
-                              showNotification('✓ ลบประกาศสำเร็จ', 'success');
-                              loadAnnouncements();
-                            } else {
-                              showNotification('ลบประกาศไม่สำเร็จ', 'error');
-                            }
-                          } catch (err) {
-                            showNotification('เกิดข้อผิดพลาด', 'error');
-                          }
-                        }}
-                        className="bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white px-4 py-2 rounded-xl text-xs font-bold transition-colors border border-red-500/20 whitespace-nowrap"
-                      >
-                        ลบประกาศ
-                      </button>
-                    </div>
-                  ))}
-                  {announcements.length === 0 && (
-                    <p className="text-center py-4 text-gray-500 text-sm">ยังไม่มีประกาศในระบบ</p>
-                  )}
-                </div>
-              </div>
-
-{/* 📌 ส่วนจัดการสินค้าในร้าน (ปรับราคา / ลบสินค้า / ปักหมุด) */}
-            <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5 mt-8">
-              <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-4">
+            {/* 👑 Admin Header + Quick Actions */}
+            <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-yellow-500/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-1.5 h-10 rounded-full bg-gradient-to-b from-yellow-300 to-amber-600 shrink-0"></div>
                 <div>
-                  <h3 className="text-xl font-bold flex items-center gap-2"><ShoppingBag size={20}/> จัดการสินค้าในร้าน (ปรับราคา / ลบสินค้า / ปักหมุด)</h3>
-                  <p className="text-gray-400 text-sm mt-1">สามารถปรับเปลี่ยนราคา ลบสินค้าออกจากระบบ และเลือกปักหมุดเกมฮิตหน้าร้านได้ที่นี่</p>
-                </div>
-                
-                <div className="relative">
-                  <input 
-                    type="text" 
-                    placeholder="ค้นหาชื่อเกม / สินค้า..." 
-                    value={adminProductSearch}
-                    onChange={(e) => setAdminProductSearch(e.target.value)}
-                    className="pl-10 pr-4 py-2 bg-black/50 border border-white/10 rounded-xl text-white outline-none focus:border-yellow-500 w-full md:w-64"
-                  />
-                  <Search size={18} className="absolute left-3 top-2.5 text-gray-500" />
+                  <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white flex items-center gap-2">
+                    👑 ระบบจัดการหลังบ้าน
+                  </h2>
+                  <p className="text-xs text-gray-400 mt-0.5">เพิ่ม/แก้ไข/ลบสินค้า • จัดการผู้ใช้ • โปรโมชัน & ประกาศ • เติมคีย์</p>
                 </div>
               </div>
-              
-              <div className="overflow-x-auto max-h-[500px] overflow-y-auto custom-scrollbar">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-white/10 text-gray-400 text-sm">
-                      <th className="pb-3 px-2 font-medium">ชื่อเกม / สินค้า</th>
-                      <th className="pb-3 px-2 font-medium">หมวดหมู่</th>
-                      <th className="pb-3 px-2 font-medium text-right">ราคา</th>
-                      <th className="pb-3 px-2 font-medium text-center">เปลี่ยนราคา</th>
-                      <th className="pb-3 px-2 font-medium text-center">ปักหมุด</th>
-                      <th className="pb-3 px-2 font-medium text-center">ลบสินค้า</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {products
-                      .filter(p => 
-                        (p.name || '').toLowerCase().includes(adminProductSearch.toLowerCase()) ||
-                        (p.category || '').toLowerCase().includes(adminProductSearch.toLowerCase())
-                      )
-                      .map((p) => (
-                      <tr key={p._id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                        <td className="py-4 px-2 font-bold text-white flex items-center gap-3">
-                          {p.image && <img src={p.image} alt="" className="w-10 h-10 object-cover rounded-lg border border-white/10 shrink-0" />}
-                          <div>
-                            <div>{p.name}</div>
-                            {p.isCustomPrice && (
-                              <span className="text-[10px] text-emerald-400 font-normal">🔒 ล็อคราคาแล้ว</span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-4 px-2 text-gray-400 text-sm whitespace-nowrap">{p.category}</td>
-                        <td className="py-4 px-2 text-right text-yellow-400 font-bold eng-num whitespace-nowrap">
-                          ฿{p.price}
-                        </td>
-                        <td className="py-4 px-2 text-center whitespace-nowrap">
-                          <button 
-                            onClick={() => handleUpdatePrice(p._id, p.name, p.price)}
-                            className="smooth-btn bg-yellow-500/10 hover:bg-yellow-500 text-yellow-400 hover:text-black border border-yellow-500/20 px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5"
-                            title="แก้ไขราคา"
-                          >
-                            <Edit size={13} />
-                            <span>แก้ราคา</span>
-                          </button>
-                        </td>
-                        <td className="py-4 px-2 text-center whitespace-nowrap">
-                          <button 
-                            onClick={() => handleTogglePin(p._id, p.name)}
-                            className={`smooth-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                              p.isPinned 
-                                ? 'bg-yellow-500 text-black shadow-lg' 
-                                : 'bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10 hover:text-white'
-                            }`}
-                          >
-                            {p.isPinned ? '⭐ ปักหมุดแล้ว' : 'ปักหมุด'}
-                          </button>
-                        </td>
-                        <td className="py-4 px-2 text-center whitespace-nowrap">
-                          <button 
-                            onClick={() => handleDeleteProduct(p._id, p.name)}
-                            className="smooth-btn bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/20 px-3 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5"
-                            title="ลบสินค้านี้"
-                          >
-                            <Trash2 size={13} />
-                            <span>ลบ</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {products.filter(p => 
-                      (p.name || '').toLowerCase().includes(adminProductSearch.toLowerCase()) ||
-                      (p.category || '').toLowerCase().includes(adminProductSearch.toLowerCase())
-                    ).length === 0 && (
-                      <tr>
-                        <td colSpan="6" className="text-center py-8 text-gray-500">ไม่พบรายการสินค้าที่ค้นหา</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
 
-            {/* ตารางรายชื่อผู้ใช้งาน */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-white/10 text-gray-400 text-sm">
-                      <th className="pb-3 px-2 font-medium">ชื่อผู้ใช้งาน (Tag)</th>
-                      <th className="pb-3 px-2 font-medium">อีเมล</th>
-                      <th className="pb-3 px-2 font-medium text-right">ยอดเงินปัจจุบัน</th>
-                      <th className="pb-3 px-2 font-medium text-center">จัดการยอดเงิน</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredAdminUsers.map((u) => (
-                      <tr key={u._id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                        <td className="py-4 px-2 font-bold text-white">
-                          {u.username} <span className="text-gray-500 font-normal">#{u.tag || '0000'}</span>
-                          {u.isAdmin && <span className="ml-2 text-[10px] bg-red-500 text-white px-2 py-0.5 rounded-full">Admin</span>}
-                        </td>
-                        <td className="py-4 px-2 text-gray-400 text-sm">{u.email}</td>
-                        <td className="py-4 px-2 text-right text-yellow-400 font-bold eng-num">฿{u.balance.toFixed(2)}</td>
-                        <td className="py-4 px-2">
-                          <div className="flex items-center justify-center gap-2">
-                            <button 
-                              onClick={() => handleUpdateBalance(u._id, u.username, u.tag || '0000', u.balance, 'subtract')}
-                              className="bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white p-2 rounded-lg transition-colors border border-red-500/20"
-                              title="หักเงิน"
-                            >
-                              <Minus size={16} />
-                            </button>
-                            <button 
-                              onClick={() => handleUpdateBalance(u._id, u.username, u.tag || '0000', u.balance, 'add')}
-                              className="bg-green-500/10 hover:bg-green-500 text-green-500 hover:text-white p-2 rounded-lg transition-colors border border-green-500/20"
-                              title="เพิ่มเงิน"
-                            >
-                              <Plus size={16} />
-                            </button>
-                            <button 
-                              onClick={() => handleAdminResetPassword(u._id, u.username, u.tag || '0000')}
-                              className="bg-yellow-500/10 hover:bg-yellow-500 text-yellow-400 hover:text-black p-2 rounded-lg transition-colors border border-yellow-500/20"
-                              title="รีเซ็ตรหัสผ่านลูกค้า"
-                            >
-                              <Key size={16} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {filteredAdminUsers.length === 0 && (
-                      <tr><td colSpan="4" className="text-center py-8 text-gray-500">ไม่พบรายชื่อผู้ใช้งานนี้</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div className="glass-panel p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-white/5">
-              <h3 className="text-xl font-bold mb-4 flex items-center gap-2"><PlusCircle size={20}/> เติมคีย์สินค้า (Bulk Add)</h3>
-              <div className="space-y-4">
-                <select 
-                  className="w-full bg-black/50 border border-white/10 p-3 rounded-xl text-white outline-none"
-                  value={selectedAdminProduct}
-                  onChange={(e) => setSelectedAdminProduct(e.target.value)}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  onClick={openCreateProductModal}
+                  className="smooth-btn flex-1 sm:flex-none bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/30 px-4 sm:px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(217,119,6,0.3)]"
                 >
-                  {products.filter(p => p.name.includes('CMD')).map(p => (
-                    <option key={p._id} value={p.name}>{p.name}</option>
-                  ))}
-                </select>
-                <textarea 
-                  placeholder="ก๊อปคีย์มาวางที่นี่ บรรทัดละ 1 คีย์..."
-                  className="w-full h-48 bg-black/50 border border-white/10 p-4 rounded-2xl text-white font-mono text-sm outline-none focus:border-yellow-500"
-                  value={bulkKeys}
-                  onChange={(e) => setBulkKeys(e.target.value)}
-                ></textarea>
-                <button 
+                  <PlusCircle size={17} />
+                  <span>เพิ่มสินค้าใหม่</span>
+                </button>
+
+                <button
                   onClick={async () => {
-                    if(!bulkKeys.trim()) return showNotification("กรุณากรอกคีย์", "warning");
                     setLoading(true);
                     try {
-                      const res = await fetch(`${API_URL}/admin/add-keys`, { 
-                        method: 'POST', 
-                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` }, 
-                        body: JSON.stringify({ productName: selectedAdminProduct, keysString: bulkKeys }) 
+                      const res = await fetch(`${API_URL}/admin/sync-499k`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                       });
                       const data = await res.json();
-                      
-                      if(res.ok) { 
-                        showNotification("✓ เพิ่มคีย์เข้าสต็อกสำเร็จ!", "success"); 
-                        setBulkKeys(""); 
-                        loadProducts(); 
-                        loadAdminData();
+                      if (res.ok) {
+                        showNotification(`✓ ${data.message}`, 'success');
+                        loadProducts();
                       } else {
-                        showNotification(`❌ ${data.message || 'เพิ่มคีย์ไม่สำเร็จ'}`, "error"); 
+                        showNotification(`❌ ${data.message}`, 'error');
                       }
                     } catch (err) {
-                      showNotification("❌ เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ", "error");
+                      showNotification('❌ เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'error');
                     }
                     setLoading(false);
-                  }} 
+                  }}
                   disabled={loading}
-                  className="w-full py-4 bg-yellow-500 text-black font-black rounded-xl hover:bg-yellow-400 shadow-xl shadow-yellow-500/10 smooth-btn"
+                  className="smooth-btn flex-1 sm:flex-none bg-[#12101a] hover:bg-purple-600/20 text-purple-300 border border-purple-500/35 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  {loading ? 'กำลังบันทึกข้อมูล...' : 'ยืนยันการเติมคีย์ลงฐานข้อมูล'}
+                  <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                  <span>{loading ? 'กำลังซิงค์...' : 'ซิงค์ 499K'}</span>
                 </button>
               </div>
             </div>
+
+            {/* 📊 Admin KPI Summary (3 Cards) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+              <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-yellow-500/20 flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-xs">ยอดขายรวมในระบบ</p>
+                  <p className="text-2xl font-black text-yellow-400 font-mono-num mt-1">฿{(adminStats?.totalSales || 0).toLocaleString()}</p>
+                </div>
+                <div className="w-11 h-11 rounded-xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-400">
+                  <Wallet size={20} />
+                </div>
+              </div>
+
+              <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-white/10 flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-xs">สมาชิกทั้งหมด</p>
+                  <p className="text-2xl font-black text-white font-mono-num mt-1">{adminStats?.usersCount || 0} <span className="text-xs font-normal text-gray-400">คน</span></p>
+                </div>
+                <div className="w-11 h-11 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-amber-300">
+                  <User size={20} />
+                </div>
+              </div>
+
+              <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-white/10 flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-xs">สินค้าทั้งหมดในร้าน</p>
+                  <p className="text-2xl font-black text-amber-300 font-mono-num mt-1">{products.length} <span className="text-xs font-normal text-gray-400">รายการ</span></p>
+                </div>
+                <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                  <ShoppingBag size={20} />
+                </div>
+              </div>
+            </div>
+
+            {/* 🧭 Clean Admin Sub-Tabs */}
+            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+              {[
+                { id: 'products', label: `📦 จัดการสินค้า (${products.length})` },
+                { id: 'users', label: `👥 ผู้ใช้งาน (${adminUsers.length})` },
+                { id: 'marketing', label: '🎁 โค้ดเติมเงิน & ประกาศ' },
+                { id: 'keys', label: '🔑 เติมคีย์สินค้า' }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setAdminTab(tab.id)}
+                  className={`smooth-btn px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+                    adminTab === tab.id
+                      ? 'bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/30 shadow-[0_4px_16px_rgba(217,119,6,0.3)]'
+                      : 'glass-panel text-gray-300 hover:text-yellow-300 border border-white/10'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* ==================== TAB 1: จัดการสินค้า ==================== */}
+            {adminTab === 'products' && (
+              <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10 space-y-5 fade-in">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="relative flex-1 max-w-md">
+                    <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-yellow-400/80" />
+                    <input
+                      type="text"
+                      placeholder="ค้นหาชื่อสินค้า หรือหมวดหมู่..."
+                      value={adminProductSearch}
+                      onChange={(e) => setAdminProductSearch(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2.5 bg-[#0b0a07] border border-white/10 focus:border-yellow-500/60 rounded-full text-white text-xs sm:text-sm outline-none"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                    {['ทั้งหมด', ...new Set(products.map(p => p.category || 'ทั่วไป'))].map((cat) => (
+                      <button
+                        key={cat}
+                        onClick={() => setAdminProductCat(cat)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                          adminProductCat === cat
+                            ? 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/45'
+                            : 'bg-white/5 text-gray-400 border border-white/5 hover:text-white'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto max-h-[560px] overflow-y-auto custom-scrollbar">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-white/10 text-gray-400 text-xs uppercase tracking-wider">
+                        <th className="pb-3 px-2 font-semibold">สินค้า</th>
+                        <th className="pb-3 px-2 font-semibold">หมวดหมู่</th>
+                        <th className="pb-3 px-2 font-semibold text-right">ราคา</th>
+                        <th className="pb-3 px-2 font-semibold text-center">จัดการ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {products
+                        .filter(p => {
+                          if (adminProductCat !== 'ทั้งหมด' && (p.category || 'ทั่วไป') !== adminProductCat) return false;
+                          const q = adminProductSearch.toLowerCase();
+                          return (p.name || '').toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+                        })
+                        .map((p) => (
+                          <tr key={p._id} className="border-b border-white/5 hover:bg-white/[0.03] transition-colors">
+                            <td className="py-3.5 px-2">
+                              <div className="flex items-center gap-3 min-w-[200px]">
+                                <img
+                                  src={p.image || '/images/5.jpg'}
+                                  alt=""
+                                  onError={(e) => { e.target.src = '/images/5.jpg'; }}
+                                  className="w-11 h-11 object-cover rounded-xl border border-white/10 shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <div className="font-bold text-white text-sm truncate max-w-[240px]">{p.name}</div>
+                                  <div className="flex items-center gap-2 mt-0.5">
+                                    {p.badge && <span className="text-[10px] bg-yellow-500/15 text-yellow-300 px-2 py-0.5 rounded-full">{p.badge}</span>}
+                                    {p.isCustomPrice && <span className="text-[10px] text-emerald-400">🔒 ล็อคราคา</span>}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-2 text-gray-400 text-xs whitespace-nowrap">{p.category}</td>
+                            <td className="py-3.5 px-2 text-right whitespace-nowrap">
+                              <span className="text-yellow-400 font-bold font-mono-num text-sm">฿{p.price}</span>
+                            </td>
+                            <td className="py-3.5 px-2 whitespace-nowrap">
+                              <div className="flex items-center justify-center gap-1.5">
+                                <button
+                                  onClick={() => handleUpdatePrice(p._id, p.name, p.price)}
+                                  className="smooth-btn bg-yellow-500/10 hover:bg-yellow-500 text-yellow-300 hover:text-black border border-yellow-500/25 px-2.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1"
+                                  title="แก้ราคาเร็ว"
+                                >
+                                  ฿ ราคา
+                                </button>
+                                <button
+                                  onClick={() => openEditProductModal(p)}
+                                  className="smooth-btn bg-blue-500/10 hover:bg-blue-500 text-blue-300 hover:text-white border border-blue-500/25 px-2.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1"
+                                  title="แก้ไขข้อมูลสินค้าทั้งหมด"
+                                >
+                                  <Edit size={13} /> แก้ไข
+                                </button>
+                                <button
+                                  onClick={() => handleTogglePin(p._id, p.name)}
+                                  className={`smooth-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                    p.isPinned
+                                      ? 'bg-amber-500 text-white shadow'
+                                      : 'bg-white/5 text-gray-400 border border-white/10 hover:text-white'
+                                  }`}
+                                  title="ปักหมุดเกมฮิต"
+                                >
+                                  {p.isPinned ? '⭐ ปักอยู่' : 'ปักหมุด'}
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteProduct(p._id, p.name)}
+                                  className="smooth-btn bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/25 p-1.5 rounded-lg"
+                                  title="ลบสินค้า"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* ==================== TAB 2: ผู้ใช้งาน ==================== */}
+            {adminTab === 'users' && (
+              <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10 space-y-5 fade-in">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <h3 className="text-lg font-bold text-white flex items-center gap-2"><User size={18} className="text-yellow-400" /> จัดการผู้ใช้งาน • ยอดเงิน • รีเซ็ตรหัสผ่าน</h3>
+                  <div className="relative w-full sm:w-72">
+                    <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-yellow-400/80" />
+                    <input
+                      type="text"
+                      placeholder="ค้นหาชื่อ, Tag หรืออีเมล..."
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2.5 bg-[#0b0a07] border border-white/10 focus:border-yellow-500/60 rounded-full text-white text-xs sm:text-sm outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto max-h-[540px] overflow-y-auto custom-scrollbar">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-white/10 text-gray-400 text-xs uppercase tracking-wider">
+                        <th className="pb-3 px-2 font-semibold">ชื่อผู้ใช้งาน (Tag)</th>
+                        <th className="pb-3 px-2 font-semibold">อีเมล</th>
+                        <th className="pb-3 px-2 font-semibold text-right">ยอดเงินคงเหลือ</th>
+                        <th className="pb-3 px-2 font-semibold text-center">จัดการ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredAdminUsers.map((u) => (
+                        <tr key={u._id} className="border-b border-white/5 hover:bg-white/[0.03] transition-colors">
+                          <td className="py-3.5 px-2 font-bold text-white whitespace-nowrap text-sm">
+                            {u.username} <span className="text-gray-500 font-normal">#{u.tag || '0000'}</span>
+                            {u.isAdmin && <span className="ml-2 text-[10px] bg-yellow-500/20 text-yellow-300 border border-yellow-500/35 px-2 py-0.5 rounded-full">Admin</span>}
+                          </td>
+                          <td className="py-3.5 px-2 text-gray-400 text-xs">{u.email}</td>
+                          <td className="py-3.5 px-2 text-right text-yellow-400 font-bold font-mono-num text-sm whitespace-nowrap">฿{u.balance.toFixed(2)}</td>
+                          <td className="py-3.5 px-2 whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                onClick={() => handleUpdateBalance(u._id, u.username, u.tag || '0000', u.balance, 'subtract')}
+                                className="bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white p-2 rounded-lg transition-colors border border-red-500/20"
+                                title="หักเงิน"
+                              >
+                                <Minus size={15} />
+                              </button>
+                              <button
+                                onClick={() => handleUpdateBalance(u._id, u.username, u.tag || '0000', u.balance, 'add')}
+                                className="bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white p-2 rounded-lg transition-colors border border-emerald-500/20"
+                                title="เพิ่มเงิน"
+                              >
+                                <Plus size={15} />
+                              </button>
+                              <button
+                                onClick={() => handleAdminResetPassword(u._id, u.username, u.tag || '0000')}
+                                className="bg-yellow-500/10 hover:bg-yellow-500 text-yellow-400 hover:text-black p-2 rounded-lg transition-colors border border-yellow-500/25"
+                                title="รีเซ็ตรหัสผ่านลูกค้า"
+                              >
+                                <Key size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      {filteredAdminUsers.length === 0 && (
+                        <tr><td colSpan="4" className="text-center py-8 text-gray-500 text-sm">ไม่พบรายชื่อผู้ใช้งานนี้</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* ==================== TAB 3: โค้ดเติมเงิน & ประกาศ ==================== */}
+            {adminTab === 'marketing' && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 fade-in">
+                {/* Left: Promo Code */}
+                <div className="glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10">
+                  <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-white">🎁 สร้างโค้ดเติมเงิน (Promo Code)</h3>
+                  <form onSubmit={async (e) => {
+                    e.preventDefault();
+                    const codeVal = e.target.promoCode.value;
+                    const bonus = e.target.bonusAmount.value;
+                    const uses = e.target.maxUses.value;
+                    const expiresAt = e.target.expiresAt.value;
+
+                    try {
+                      const res = await fetch(`${API_URL}/admin/promo-codes`, {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'Authorization': `Bearer ${localStorage.getItem('token')}`
+                        },
+                        body: JSON.stringify({ code: codeVal, bonusAmount: bonus, maxUses: uses, expiresAt })
+                      });
+                      const data = await res.json();
+                      if (res.ok) {
+                        showNotification(`✓ ${data.message}`, 'success');
+                        e.target.reset();
+                      } else {
+                        showNotification(data.message || 'สร้างโค้ดไม่สำเร็จ', 'error');
+                      }
+                    } catch (err) {
+                      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+                    }
+                  }} className="space-y-3.5">
+                    <input type="text" name="promoCode" placeholder="ชื่อโค้ด (เช่น FREE50)" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white uppercase text-sm outline-none focus:border-yellow-500" required />
+                    <div className="grid grid-cols-2 gap-3">
+                      <input type="number" name="bonusAmount" placeholder="โบนัส (บาท)" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" required />
+                      <input type="number" name="maxUses" placeholder="จำนวนครั้ง" defaultValue="100" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" required />
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-400 block mb-1">วันหมดอายุ (ไม่ใส่ = ไม่หมดอายุ)</label>
+                      <input type="datetime-local" name="expiresAt" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" />
+                    </div>
+                    <button type="submit" className="smooth-btn w-full py-3 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white font-bold text-sm rounded-xl shadow-lg">
+                      ยืนยันการสร้างโค้ด
+                    </button>
+                  </form>
+                </div>
+
+                {/* Right: Announcements */}
+                <div className="glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10">
+                  <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-white">📢 จัดการประกาศหน้าเว็บ</h3>
+                  <form onSubmit={async (e) => {
+                    e.preventDefault();
+                    const message = e.target.announceMessage.value;
+                    try {
+                      const res = await fetch(`${API_URL}/admin/announcements`, {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'Authorization': `Bearer ${localStorage.getItem('token')}`
+                        },
+                        body: JSON.stringify({ message })
+                      });
+                      const data = await res.json();
+                      if (res.ok) {
+                        showNotification(`✓ ${data.message}`, 'success');
+                        e.target.reset();
+                        loadAnnouncements();
+                      } else {
+                        showNotification(data.message || 'สร้างประกาศไม่สำเร็จ', 'error');
+                      }
+                    } catch (err) {
+                      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+                    }
+                  }} className="space-y-3 mb-5">
+                    <textarea name="announceMessage" placeholder="พิมพ์ข้อความประกาศหน้าเว็บ..." className="w-full h-24 bg-[#0b0a07] border border-white/10 p-3.5 rounded-xl text-white text-sm outline-none focus:border-yellow-500" required></textarea>
+                    <button type="submit" className="smooth-btn w-full py-3 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white font-bold text-sm rounded-xl shadow-lg">
+                      โพสต์ประกาศหน้าเว็บ
+                    </button>
+                  </form>
+
+                  <div className="space-y-2.5 max-h-56 overflow-y-auto custom-scrollbar">
+                    {announcements.map((item) => (
+                      <div key={item._id} className="bg-[#0b0a07] border border-white/10 p-3.5 rounded-xl flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-white font-medium text-xs sm:text-sm truncate">{item.message}</p>
+                          <span className="text-[11px] text-gray-500">{new Date(item.createdAt).toLocaleString('th-TH')}</span>
+                        </div>
+                        <button
+                          onClick={async () => {
+                            if (!window.confirm('ต้องการลบประกาศนี้ใช่หรือไม่?')) return;
+                            try {
+                              const res = await fetch(`${API_URL}/admin/announcements/${item._id}`, {
+                                method: 'DELETE',
+                                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                              });
+                              if (res.ok) {
+                                showNotification('✓ ลบประกาศสำเร็จ', 'success');
+                                loadAnnouncements();
+                              } else {
+                                showNotification('ลบประกาศไม่สำเร็จ', 'error');
+                              }
+                            } catch (err) {
+                              showNotification('เกิดข้อผิดพลาด', 'error');
+                            }
+                          }}
+                          className="bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/20 shrink-0"
+                        >
+                          ลบ
+                        </button>
+                      </div>
+                    ))}
+                    {announcements.length === 0 && (
+                      <p className="text-center py-4 text-gray-500 text-xs">ยังไม่มีประกาศในระบบ</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ==================== TAB 4: เติมคีย์สินค้า ==================== */}
+            {adminTab === 'keys' && (
+              <div className="glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10 max-w-2xl fade-in">
+                <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-white"><PlusCircle size={18} className="text-yellow-400" /> เติมคีย์สินค้า (Bulk Add)</h3>
+                <div className="space-y-4">
+                  <select
+                    className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
+                    value={selectedAdminProduct}
+                    onChange={(e) => setSelectedAdminProduct(e.target.value)}
+                  >
+                    {products.filter(p => p.name.includes('CMD')).map(p => (
+                      <option key={p._id} value={p.name}>{p.name}</option>
+                    ))}
+                  </select>
+                  <textarea
+                    placeholder="ก๊อปคีย์มาวางที่นี่ บรรทัดละ 1 คีย์..."
+                    className="w-full h-44 bg-[#0b0a07] border border-white/10 p-4 rounded-xl text-white font-mono text-xs sm:text-sm outline-none focus:border-yellow-500"
+                    value={bulkKeys}
+                    onChange={(e) => setBulkKeys(e.target.value)}
+                  ></textarea>
+                  <button
+                    onClick={async () => {
+                      if (!bulkKeys.trim()) return showNotification('กรุณากรอกคีย์', 'warning');
+                      setLoading(true);
+                      try {
+                        const res = await fetch(`${API_URL}/admin/add-keys`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                          body: JSON.stringify({ productName: selectedAdminProduct, keysString: bulkKeys })
+                        });
+                        const data = await res.json();
+                        if (res.ok) {
+                          showNotification('✓ เพิ่มคีย์เข้าสต็อกสำเร็จ!', 'success');
+                          setBulkKeys('');
+                          loadProducts();
+                          loadAdminData();
+                        } else {
+                          showNotification(`❌ ${data.message || 'เพิ่มคีย์ไม่สำเร็จ'}`, 'error');
+                        }
+                      } catch (err) {
+                        showNotification('❌ เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'error');
+                      }
+                      setLoading(false);
+                    }}
+                    disabled={loading}
+                    className="smooth-btn w-full py-3.5 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white font-bold text-sm rounded-xl shadow-lg disabled:opacity-50"
+                  >
+                    {loading ? 'กำลังเพิ่มคีย์...' : 'บันทึกคีย์เข้าสู่ระบบ'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 🪟 Modal: เพิ่มสินค้าใหม่ / แก้ไขข้อมูลสินค้าครบทุกช่อง */}
+            {productModalMode && (
+              <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[150] flex items-center justify-center p-4 overflow-y-auto fade-in">
+                <div className="glass-panel border border-yellow-500/35 rounded-2xl sm:rounded-3xl p-5 sm:p-7 max-w-lg w-full shadow-[0_0_50px_rgba(212,175,55,0.18)] my-6">
+                  <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+                    <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+                      {productModalMode === 'edit' ? '✏️ แก้ไขข้อมูลสินค้า' : '➕ เพิ่มสินค้าใหม่เข้าร้าน'}
+                    </h3>
+                    <button onClick={() => setProductModalMode(null)} className="text-gray-400 hover:text-white p-1">
+                      <X size={20} />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSaveProductForm} className="space-y-3.5 text-xs sm:text-sm">
+                    <div>
+                      <label className="text-gray-400 text-xs block mb-1">ชื่อสินค้า *</label>
+                      <input
+                        type="text"
+                        value={productForm.name}
+                        onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
+                        placeholder="เช่น APEX Macro (ทุกเมาส์)"
+                        className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none"
+                        required
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-gray-400 text-xs block mb-1">ราคา (บาท) *</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={productForm.price}
+                          onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
+                          placeholder="100"
+                          className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono-num outline-none"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="text-gray-400 text-xs block mb-1">หมวดหมู่</label>
+                        <input
+                          type="text"
+                          value={productForm.category}
+                          onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
+                          placeholder="PUBG PC / APEX / OW2 / CS2"
+                          className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-gray-400 text-xs block mb-1">ป้ายกำกับ (Badge)</label>
+                        <input
+                          type="text"
+                          value={productForm.badge}
+                          onChange={(e) => setProductForm({ ...productForm, badge: e.target.value })}
+                          placeholder="HOT / NEW / ถาวร"
+                          className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-gray-400 text-xs block mb-1">ลิงก์รูปภาพ (URL หรือ /images/...)</label>
+                        <input
+                          type="text"
+                          value={productForm.image}
+                          onChange={(e) => setProductForm({ ...productForm, image: e.target.value })}
+                          placeholder="/images/apex.jpg หรือ https://..."
+                          className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {productForm.image && (
+                      <div className="flex items-center gap-3 bg-[#0b0a07] p-2.5 rounded-xl border border-white/5">
+                        <img
+                          src={productForm.image}
+                          alt="preview"
+                          onError={(e) => { e.target.style.display = 'none'; }}
+                          className="w-14 h-10 object-cover rounded-lg border border-white/10"
+                        />
+                        <span className="text-[11px] text-gray-400 truncate">พรีวิวรูปสินค้า</span>
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="text-gray-400 text-xs block mb-1">รายละเอียดสินค้า</label>
+                      <textarea
+                        rows={3}
+                        value={productForm.description}
+                        onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
+                        placeholder="คำอธิบายจุดเด่นหรือวิธีรับสินค้า..."
+                        className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl p-3 text-white text-xs sm:text-sm outline-none"
+                      ></textarea>
+                    </div>
+
+                    <label className="flex items-center gap-2.5 bg-[#0b0a07] border border-white/10 rounded-xl px-3.5 py-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={productForm.isPinned}
+                        onChange={(e) => setProductForm({ ...productForm, isPinned: e.target.checked })}
+                        className="w-4 h-4 accent-yellow-500"
+                      />
+                      <span className="text-xs text-gray-200 font-medium">⭐ ปักหมุดเป็นสินค้าแนะนำอันดับแรกหน้าร้าน</span>
+                    </label>
+
+                    <div className="flex gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setProductModalMode(null)}
+                        className="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-sm"
+                      >
+                        ยกเลิก
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="smooth-btn flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white font-bold text-sm shadow-lg disabled:opacity-50"
+                      >
+                        {loading ? 'กำลังบันทึก...' : (productModalMode === 'edit' ? '💾 บันทึกการแก้ไข' : '➕ เพิ่มสินค้าเลย')}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
           </div>
         )}
-
       </main>
 
       {/* 🌟 Footer (สไตล์ Gummyx.store + Discord Card) */}
