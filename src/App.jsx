@@ -374,6 +374,14 @@ export default function SOCIETYxSHOP() {
   const [selectedRentalAccount, setSelectedRentalAccount] = useState(null);
   const [rentalSummary, setRentalSummary] = useState(null);
   const [rentalStartInput, setRentalStartInput] = useState('');
+  const [rentalStatuses, setRentalStatuses] = useState({});
+  const [realReviews, setRealReviews] = useState([]);
+  const [reviewStats, setReviewStats] = useState({ averageRating: 5.0, totalCount: 0 });
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
+  const [adminCoupons, setAdminCoupons] = useState([]);
 
 // ⏱️ ระบบนับเวลาถอยหลังปุ่มขอ Steam Guard (ลดลงทีละ 1 วินาที)
 useEffect(() => {
@@ -495,6 +503,8 @@ useEffect(() => {
     loadAnnouncements();
     loadRecentOrders();
     loadDiscordWidget();
+    loadRentalStatuses();
+    loadRealReviews();
 
     const handleDiscordCallback = async () => {
       const hash = window.location.hash || '';
@@ -670,6 +680,74 @@ useEffect(() => {
         setDiscordWidget(data);
       }
     } catch (err) {}
+  };
+
+  const loadRentalStatuses = async () => {
+    try {
+      const res = await fetch(`${API_URL}/rental-statuses`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.statuses) setRentalStatuses(data.statuses);
+      }
+    } catch (err) {}
+  };
+
+  const loadRealReviews = async () => {
+    try {
+      const res = await fetch(`${API_URL}/reviews`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.reviews)) setRealReviews(data.reviews);
+        setReviewStats({
+          averageRating: Number(data.averageRating) || 5.0,
+          totalCount: Number(data.totalCount) || 0
+        });
+      }
+    } catch (err) {}
+  };
+
+  const loadAdminCoupons = async () => {
+    try {
+      const res = await fetch(`${API_URL}/admin/coupons`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setAdminCoupons(data);
+      }
+    } catch (err) {}
+  };
+
+  const handleApplyCoupon = async (product) => {
+    const clean = couponInput.trim().toUpperCase();
+    if (!clean) {
+      setCouponError('กรุณากรอกโค้ดส่วนลด');
+      return;
+    }
+    setValidatingCoupon(true);
+    setCouponError('');
+    try {
+      const res = await fetch(`${API_URL}/coupons/validate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({ code: clean, productId: product._id })
+      });
+      const data = await res.json();
+      if (res.ok && data.valid) {
+        setAppliedCoupon(data);
+        setCouponError('');
+        showNotification(`✓ ใช้โค้ด ${data.code} ลด ${data.discountPercent}% (ประหยัด ฿${data.discountAmount})`, 'success');
+      } else {
+        setAppliedCoupon(null);
+        setCouponError(data.message || 'โค้ดส่วนลดไม่ถูกต้อง');
+      }
+    } catch (err) {
+      setCouponError('ไม่สามารถตรวจสอบโค้ดได้ กรุณาลองใหม่');
+    }
+    setValidatingCoupon(false);
   };
 
   const checkAuth = async () => {
@@ -901,6 +979,8 @@ useEffect(() => {
 
       const resUsers = await fetch(`${API_URL}/admin/users`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (resUsers.ok) setAdminUsers(await resUsers.json());
+
+      loadAdminCoupons();
     } catch (err) {}
   };
 
@@ -1013,10 +1093,9 @@ const handleGetSteamGuard = async (orderId) => {
       return;
     }
 
-    if (user.balance < product.price) {
-      showNotification('⚠ ยอดเงินไม่พอ กรุณาเติมเงิน', 'warning');
-      return;
-    }
+    setCouponInput('');
+    setAppliedCoupon(null);
+    setCouponError('');
     setShowBuyModal(product); 
   };
 
@@ -1120,8 +1199,18 @@ const handleGetSteamGuard = async (orderId) => {
   };
 
   const confirmPurchase = async () => {
-    const product = showBuyModal; 
-    setShowBuyModal(null); 
+    const product = showBuyModal;
+    const payPrice = appliedCoupon ? appliedCoupon.finalPrice : Number(product.price);
+    if (user.balance < payPrice) {
+      showNotification('⚠ ยอดเงินไม่พอ กรุณาเติมเงิน', 'warning');
+      return;
+    }
+
+    const usedCouponCode = appliedCoupon ? appliedCoupon.code : undefined;
+    setShowBuyModal(null);
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponError('');
     
     try {
       const token = localStorage.getItem('token');
@@ -1134,7 +1223,8 @@ const handleGetSteamGuard = async (orderId) => {
         body: JSON.stringify({ 
           productId: product._id, 
           productName: product.name, 
-          price: product.price 
+          price: payPrice,
+          couponCode: usedCouponCode
         }) 
       });
   
@@ -1143,7 +1233,7 @@ const handleGetSteamGuard = async (orderId) => {
         setUser({ ...user, balance: data.newBalance }); 
         showNotification(`✓ ซื้อ ${product.name} สำเร็จ! ไปที่ประวัติเพื่อรับของ`, 'success'); 
         loadOrders(); 
-        loadProducts(); // 🔥 เพิ่มบรรทัดนี้เข้าไป 1 บรรทัดครับ! เพื่อสั่งให้รีเฟรชสต็อกหน้าร้าน
+        loadProducts();
       } else { 
         showNotification(data.message, 'error'); 
       }
@@ -2134,6 +2224,65 @@ const confirmRentalPurchase = async () => {
               </div>
             </section>
 
+            {/* 6.5 Real Customer Reviews from Web Ticket */}
+            {realReviews.length > 0 && (
+              <section className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-1.5 h-9 rounded-full bg-gradient-to-b from-yellow-300 via-yellow-500 to-amber-700 shadow-[0_0_12px_rgba(245,197,66,0.45)] shrink-0"></div>
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-widest text-yellow-400">VERIFIED REVIEWS</p>
+                      <h3 className="text-2xl sm:text-3xl font-black text-white">รีวิวจากลูกค้าจริง</h3>
+                    </div>
+                  </div>
+                  <div className="inline-flex items-center gap-2.5 bg-[#0b0a07] border border-yellow-500/25 px-4 py-2 rounded-2xl w-fit">
+                    <span className="text-yellow-400 text-base">★</span>
+                    <span className="text-white font-black eng-num text-base">{reviewStats.averageRating.toFixed(1)}</span>
+                    <span className="text-xs text-gray-400">/ 5.0</span>
+                    <span className="text-xs text-gray-500">({reviewStats.totalCount} รีวิวยืนยันแล้ว)</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                  {realReviews.slice(0, 6).map((rev) => (
+                    <div key={rev.id} className="bg-[#0a0a0f]/90 border border-white/[0.08] hover:border-yellow-500/30 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all shadow-lg">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {rev.customerAvatar ? (
+                              <img src={rev.customerAvatar} alt={rev.customerName} className="w-9 h-9 rounded-full object-cover border border-yellow-500/30 shrink-0" />
+                            ) : (
+                              <div className="w-9 h-9 rounded-full bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-400 font-black text-sm shrink-0">
+                                {(rev.customerName || 'C').charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-white truncate">{rev.customerName}</p>
+                              <p className="text-[11px] text-emerald-400 flex items-center gap-1">
+                                <CheckCircle size={10} /> ผู้ซื้อจริง (Verified)
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-yellow-400 text-xs tracking-wider shrink-0">
+                            {'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}
+                          </span>
+                        </div>
+                        <p className="text-gray-300 text-xs sm:text-sm leading-relaxed line-clamp-3">
+                          &ldquo;{rev.comment}&rdquo;
+                        </p>
+                      </div>
+                      <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-yellow-400/90 font-semibold truncate">{rev.productName}</span>
+                        <span className="text-gray-500 shrink-0 eng-num">
+                          {new Date(rev.createdAt).toLocaleDateString('th-TH', { day: '2-digit', month: 'short' })}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* 7. Pre-Footer CTA Banner */}
             <section className="rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 md:p-14 text-center relative overflow-hidden border border-white/10 bg-gradient-to-r from-yellow-950/35 via-[#0d0b07] to-amber-950/30">
               <div className="relative z-10 max-w-2xl mx-auto space-y-4">
@@ -2302,11 +2451,25 @@ const confirmRentalPurchase = async () => {
                       </div>
 
                       <div className="flex items-center justify-between text-[11px] text-gray-400">
-                        {product.badge === 'ไอดีเช่า' ? (
-                          <span className="inline-flex items-center gap-1.5 text-yellow-400 font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span> กดสั่งซื้อเพื่อเช็กคิวว่าง
-                          </span>
-                        ) : product.stock === 'unlimited' ? (
+                        {product.badge === 'ไอดีเช่า' ? (() => {
+                          const st = rentalStatuses[product._id];
+                          if (!st) {
+                            return (
+                              <span className="inline-flex items-center gap-1.5 text-yellow-400 font-medium">
+                                <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span> กดดูตารางเช่า 30 วัน
+                              </span>
+                            );
+                          }
+                          return st.isRentedNow ? (
+                            <span className="inline-flex items-center gap-1.5 text-red-400 font-bold">
+                              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span> มีคนเช่าอยู่ (0/{st.totalAccounts} ว่าง)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
+                              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> พร้อมให้เช่า (ว่าง {st.availableNowCount}/{st.totalAccounts})
+                            </span>
+                          );
+                        })() : product.stock === 'unlimited' ? (
                           <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> พร้อมขาย • ไม่จำกัด
                           </span>
@@ -3127,82 +3290,137 @@ const confirmRentalPurchase = async () => {
         )}
         
         {currentPage === 'profile' && !isGuest && (
-          <div className="fade-in">
-            <h2 className="text-3xl font-black mb-6">ข้อมูลผู้ใช้งาน (PROFILE)</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 border-white/5">
-                <div className="flex items-center gap-5 mb-8 pb-6 border-b border-white/5">
-                  <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center text-black font-black text-2xl shadow-lg shadow-yellow-500/20">
-                    {user.username.charAt(0).toUpperCase()}
+          <div className="fade-in max-w-5xl mx-auto">
+            {/* Header */}
+            <div className="flex items-center gap-3.5 mb-7 pb-5 border-b border-yellow-500/15">
+              <div className="w-1.5 h-10 rounded-full bg-gradient-to-b from-yellow-300 via-yellow-500 to-amber-700 shadow-[0_0_14px_rgba(245,197,66,0.45)] shrink-0"></div>
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">ข้อมูลผู้ใช้งาน</h2>
+                <p className="text-xs sm:text-sm text-gray-400 mt-0.5">จัดการบัญชี ตรวจสอบยอดคงเหลือ และความปลอดภัยของรหัสผ่าน</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Left: Identity & Balance Card */}
+              <div className="lg:col-span-6 bg-[#0a0a0f]/95 border border-yellow-500/20 rounded-2xl sm:rounded-3xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.5)]">
+                <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-yellow-500/60 to-transparent"></div>
+                <div className="p-5 sm:p-7 space-y-6">
+                  <div className="flex items-center gap-4 pb-5 border-b border-white/[0.08]">
+                    {user.avatar ? (
+                      <img
+                        src={user.avatar}
+                        alt={user.username}
+                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-yellow-500/50 shadow-[0_0_24px_rgba(245,197,66,0.2)] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-700 rounded-2xl flex items-center justify-center text-black font-black text-2xl sm:text-3xl shadow-[0_0_24px_rgba(245,197,66,0.25)] shrink-0">
+                        {user.username.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <h3 className="text-xl sm:text-2xl font-black text-white truncate">
+                        {user.username}
+                        {user.tag && <span className="text-gray-500 text-base font-bold ml-1 eng-num">#{user.tag}</span>}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        <span className="bg-yellow-500/10 text-yellow-400 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-yellow-500/25">
+                          {user.isAdmin ? '👑 ผู้ดูแลระบบ' : 'สมาชิกระบบ'}
+                        </span>
+                        {user.discordId && (
+                          <span className="bg-[#5865F2]/15 text-[#99aab5] text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-[#5865F2]/40">
+                            Discord Connected
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-2xl font-bold text-white mb-1">
-                      {user.username}
-                      {user.tag && <span className="text-gray-500 text-lg ml-1">#{user.tag}</span>}
-                    </h3>
-                    <span className="bg-white/10 text-gray-300 text-xs px-3 py-1 rounded-full border border-white/10">สมาชิกระบบ</span>
+
+                  {/* Balance Highlight */}
+                  <div className="bg-gradient-to-br from-yellow-500/12 via-[#110f09] to-black/60 border border-yellow-500/25 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs text-gray-400 font-medium">ยอดเงินคงเหลือปัจจุบัน</p>
+                      <p className="text-yellow-400 text-2xl sm:text-3xl font-black eng-num mt-1">฿{Number(user.balance || 0).toFixed(2)}</p>
+                    </div>
+                    <button
+                      onClick={() => { setCurrentPage('refill'); loadRefillHistory(); }}
+                      className="smooth-btn bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg shrink-0"
+                    >
+                      + เติมเงิน
+                    </button>
                   </div>
-                </div>
-                <div className="space-y-6">
-                  <div>
-                    <p className="text-gray-500 text-sm mb-2">อีเมลติดต่อ (Email)</p>
-                    <p className="font-bold text-white bg-black/40 p-3.5 rounded-xl border border-white/5 eng-num">{user.email}</p>
-                  </div>
-                  <div>
-                    <p className="text-gray-500 text-sm mb-2">ยอดเงินคงเหลือ</p>
-                    <p className="text-yellow-400 text-3xl font-black eng-num">฿{user.balance.toFixed(2)}</p>
+
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-gray-500 text-xs mb-1.5">อีเมลติดต่อ (Email)</p>
+                      <p className="font-bold text-sm text-white bg-black/50 px-4 py-3 rounded-xl border border-white/[0.08] eng-num break-all">{user.email}</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <div className="bg-black/45 border border-white/[0.07] p-4 rounded-xl">
+                        <p className="text-gray-500 text-xs mb-1">ซื้อไปแล้วทั้งหมด</p>
+                        <p className="font-black text-2xl text-white eng-num">{orders.length} <span className="text-xs text-gray-400 font-normal">รายการ</span></p>
+                      </div>
+                      <div className="bg-black/45 border border-white/[0.07] p-4 rounded-xl">
+                        <p className="text-gray-500 text-xs mb-1">เป็นสมาชิกเมื่อ</p>
+                        <p className="font-bold text-sm sm:text-base text-white mt-1.5 eng-num">{new Date(user.createdAt).toLocaleDateString('th-TH')}</p>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-              
-              <div>
-                <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 mb-6 border-white/5">
-                  <h3 className="text-xl font-bold mb-5 flex items-center gap-2">
-                    <CheckCircle className="text-green-400"/> สถิติการใช้งาน
-                  </h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-black/40 border border-white/5 p-5 rounded-2xl text-center smooth-hover">
-                      <p className="text-gray-500 text-sm mb-2">ซื้อไปแล้ว</p>
-                      <p className="font-black text-3xl text-white eng-num">{orders.length} <span className="text-lg text-gray-400 font-normal">ชิ้น</span></p>
+
+              {/* Right: Change Password Card */}
+              <div className="lg:col-span-6 bg-[#0a0a0f]/95 border border-white/[0.08] rounded-2xl sm:rounded-3xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.5)]">
+                <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-yellow-500/40 to-transparent"></div>
+                <div className="p-5 sm:p-7">
+                  <div className="flex items-center gap-3 mb-5 pb-4 border-b border-white/[0.08]">
+                    <div className="w-10 h-10 rounded-xl bg-yellow-500/10 border border-yellow-500/25 flex items-center justify-center text-yellow-400">
+                      <Key size={18} />
                     </div>
-                    <div className="bg-black/40 border border-white/5 p-5 rounded-2xl text-center smooth-hover">
-                      <p className="text-gray-500 text-sm mb-2">เป็นสมาชิกเมื่อ</p>
-                      <p className="font-bold text-base text-white mt-3 eng-num">{new Date(user.createdAt).toLocaleDateString('th-TH')}</p>
+                    <div>
+                      <h3 className="text-lg font-bold text-white">เปลี่ยนรหัสผ่าน</h3>
+                      <p className="text-xs text-gray-400">อัปเดตรหัสผ่านใหม่เพื่อความปลอดภัยของบัญชีคุณ</p>
                     </div>
                   </div>
-                </div>
-                
-                <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 border-white/5">
-                  <h3 className="text-xl font-bold mb-5 flex items-center gap-2">
-                    <Key className="text-yellow-500"/> เปลี่ยนรหัสผ่าน
-                  </h3>
-                  <form onSubmit={handlePasswordChange} className="space-y-4">
-                    <input 
-                      type="password" 
-                      placeholder="รหัสผ่านเดิม" 
-                      value={passForm.oldPassword} 
-                      onChange={e=>setPassForm({...passForm, oldPassword: e.target.value})} 
-                      className="w-full px-4 py-3 bg-black/40 border border-white/10 rounded-xl text-white focus:border-yellow-500 transition-all outline-none" 
-                      required
-                    />
-                    <input 
-                      type="password" 
-                      placeholder="รหัสผ่านใหม่" 
-                      value={passForm.newPassword} 
-                      onChange={e=>setPassForm({...passForm, newPassword: e.target.value})} 
-                      className="w-full px-4 py-3 bg-black/40 border border-white/10 rounded-xl text-white focus:border-yellow-500 transition-all outline-none" 
-                      required
-                    />
-                    <input 
-                      type="password" 
-                      placeholder="ยืนยันรหัสผ่านใหม่" 
-                      value={passForm.confirmPassword} 
-                      onChange={e=>setPassForm({...passForm, confirmPassword: e.target.value})} 
-                      className="w-full px-4 py-3 bg-black/40 border border-white/10 rounded-xl text-white focus:border-yellow-500 transition-all outline-none" 
-                      required
-                    />
-                    <button type="submit" className="smooth-btn w-full py-3.5 bg-white/10 hover:bg-yellow-500 hover:text-black text-white font-bold rounded-xl transition-all border border-white/10 mt-2">
-                      อัปเดตรหัสผ่าน
+
+                  <form onSubmit={handlePasswordChange} className="space-y-3.5">
+                    <div>
+                      <label className="text-xs text-gray-400 block mb-1.5">รหัสผ่านเดิม</label>
+                      <input
+                        type="password"
+                        placeholder="กรอกรหัสผ่านเดิม"
+                        value={passForm.oldPassword}
+                        onChange={e => setPassForm({ ...passForm, oldPassword: e.target.value })}
+                        className="w-full px-4 py-3 bg-black/55 border border-white/10 rounded-xl text-white text-sm focus:border-yellow-500 transition-all outline-none"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-400 block mb-1.5">รหัสผ่านใหม่</label>
+                      <input
+                        type="password"
+                        placeholder="กรอกรหัสผ่านใหม่"
+                        value={passForm.newPassword}
+                        onChange={e => setPassForm({ ...passForm, newPassword: e.target.value })}
+                        className="w-full px-4 py-3 bg-black/55 border border-white/10 rounded-xl text-white text-sm focus:border-yellow-500 transition-all outline-none"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-400 block mb-1.5">ยืนยันรหัสผ่านใหม่</label>
+                      <input
+                        type="password"
+                        placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+                        value={passForm.confirmPassword}
+                        onChange={e => setPassForm({ ...passForm, confirmPassword: e.target.value })}
+                        className="w-full px-4 py-3 bg-black/55 border border-white/10 rounded-xl text-white text-sm focus:border-yellow-500 transition-all outline-none"
+                        required
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="smooth-btn w-full py-3.5 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 font-bold text-sm sm:text-base rounded-xl shadow-[0_6px_22px_rgba(212,175,55,0.28)] mt-2"
+                    >
+                      บันทึกรหัสผ่านใหม่
                     </button>
                   </form>
                 </div>
@@ -3734,6 +3952,118 @@ const confirmRentalPurchase = async () => {
                     )}
                   </div>
                 </div>
+
+                {/* Bottom Full-Width: 🎟️ โค้ดส่วนลดสินค้า (ไม่รวม Steam Offline / ไอดีเช่า) */}
+                <div className="lg:col-span-2 glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-yellow-500/20">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                      <h3 className="text-lg font-bold text-white flex items-center gap-2">🎟️ สร้าง &amp; จัดการโค้ดส่วนลดสินค้า (Discount Coupon)</h3>
+                      <p className="text-xs text-gray-400 mt-0.5">ใช้ได้กับสินค้าของร้านทุกชิ้น (ระบบบล็อก Steam Offline และ ไอดีเช่า อัตโนมัติ)</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const f = e.target;
+                        try {
+                          const res = await fetch(`${API_URL}/admin/coupons`, {
+                            method: 'POST',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              'Authorization': `Bearer ${localStorage.getItem('token')}`
+                            },
+                            body: JSON.stringify({
+                              code: f.couponCode.value,
+                              discountType: f.discountType.value,
+                              discountValue: Number(f.discountValue.value),
+                              minPurchase: Number(f.minPurchase.value) || 0,
+                              maxUses: Number(f.maxUses.value) || 100,
+                              expiresAt: f.expiresAt.value
+                            })
+                          });
+                          const data = await res.json();
+                          if (res.ok && data.success) {
+                            showNotification(`✓ ${data.message}`, 'success');
+                            f.reset();
+                            loadAdminCoupons();
+                          } else {
+                            showNotification(data.message || 'สร้างโค้ดส่วนลดไม่สำเร็จ', 'error');
+                          }
+                        } catch (err) {
+                          showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+                        }
+                      }}
+                      className="lg:col-span-5 space-y-3"
+                    >
+                      <input type="text" name="couponCode" placeholder="รหัสโค้ด (เช่น SOC20, SALE10)" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white uppercase text-sm outline-none focus:border-yellow-500" required />
+                      <div className="grid grid-cols-2 gap-3">
+                        <select name="discountType" defaultValue="percent" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500">
+                          <option value="percent">ลดเป็นเปอร์เซ็นต์ (%)</option>
+                          <option value="fixed">ลดเป็นบาท (฿)</option>
+                        </select>
+                        <input type="number" name="discountValue" placeholder="จำนวน (เช่น 10 หรือ 20)" min="1" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" required />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <input type="number" name="minPurchase" placeholder="ซื้อขั้นต่ำ (฿)" defaultValue="0" min="0" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" />
+                        <input type="number" name="maxUses" placeholder="จำนวนสิทธิ์" defaultValue="100" min="1" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" required />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-400 block mb-1">วันและเวลาหมดเขตส่วนลด (บังคับระบุเพื่อโชว์กระตุ้นลูกค้า)</label>
+                        <input type="datetime-local" name="expiresAt" className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500" required />
+                      </div>
+                      <button type="submit" className="smooth-btn w-full py-3 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 font-bold text-sm rounded-xl shadow-lg">
+                        + สร้างโค้ดส่วนลดสินค้า
+                      </button>
+                    </form>
+
+                    <div className="lg:col-span-7 space-y-2.5 max-h-80 overflow-y-auto custom-scrollbar">
+                      {adminCoupons.map((cp) => {
+                        const isExpired = cp.expiresAt && new Date(cp.expiresAt) <= new Date();
+                        return (
+                          <div key={cp._id} className="bg-[#0b0a07] border border-white/10 p-3.5 rounded-xl flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-mono font-black text-yellow-400 text-sm">{cp.code}</span>
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-500/30">
+                                  {cp.discountType === 'percent' ? `ลด ${cp.discountValue}%` : `ลด ฿${cp.discountValue}`}
+                                </span>
+                                {isExpired && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-600/30 text-gray-400">หมดอายุแล้ว</span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-gray-400 mt-1 eng-num">
+                                ใช้ไปแล้ว {cp.usedCount}/{cp.maxUses} สิทธิ์ • ขั้นต่ำ ฿{cp.minPurchase || 0} • หมดเขต {new Date(cp.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                              </p>
+                            </div>
+                            <button
+                              onClick={async () => {
+                                if (!window.confirm(`ต้องการลบโค้ด ${cp.code} ใช่หรือไม่?`)) return;
+                                try {
+                                  const res = await fetch(`${API_URL}/admin/coupons/${cp._id}`, {
+                                    method: 'DELETE',
+                                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                                  });
+                                  if (res.ok) {
+                                    showNotification('✓ ลบโค้ดส่วนลดสำเร็จ', 'success');
+                                    loadAdminCoupons();
+                                  }
+                                } catch (err) {}
+                              }}
+                              className="bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/20 shrink-0"
+                            >
+                              ลบ
+                            </button>
+                          </div>
+                        );
+                      })}
+                      {adminCoupons.length === 0 && (
+                        <p className="text-center py-8 text-gray-500 text-xs">ยังไม่มีโค้ดส่วนลดสินค้าในระบบ</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -4063,39 +4393,136 @@ const confirmRentalPurchase = async () => {
         </div>
       )}
 
-      {showBuyModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[100] flex items-center justify-center p-4 fade-in">
-          <div className="glass-panel border border-yellow-500/40 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 max-w-sm w-full shadow-[0_0_40px_rgba(212,175,55,0.15)]">
-            <h3 className="text-2xl font-black mb-2 text-white">ยืนยันการสั่งซื้อ</h3>
-            <div className="w-12 h-1 bg-yellow-500 rounded-full mb-6"></div>
-            
-            {/* 🔥 กล่องเตือน Denuvo ในหน้ายืนยัน */}
-            {showBuyModal.denuvo && (
-               <div className="mb-4 bg-red-500/10 border border-red-500/30 p-3 rounded-xl fade-in">
-                 <p className="text-red-400 text-xs font-bold flex items-center gap-1.5 mb-1">
-                   <AlertCircle size={14}/> คำเตือน: เกมนี้มีระบบป้องกัน Denuvo
-                 </p>
-                 <p className="text-gray-400 text-[10px] leading-relaxed">
-                   ตัวเกมจำกัดการเข้าใช้งานครั้งแรก 5 เครื่อง/วัน หากคิวเต็มอาจจะต้องรอ 1-3 วันในการเข้าเกมครั้งแรก (เฉพาะตอนเข้าเกมครั้งแรกเท่านั้น)
-                 </p>
-               </div>
-            )}
+      {showBuyModal && (() => {
+        const isSteamExcluded = Boolean(
+          showBuyModal.is499k ||
+          showBuyModal.badge === 'ไอดีเช่า' ||
+          String(showBuyModal.badge || '').toUpperCase().includes('STEAM') ||
+          String(showBuyModal.category || '').toUpperCase().includes('STEAM')
+        );
+        const origPrice = Number(showBuyModal.price || 0);
+        const finalPay = appliedCoupon ? appliedCoupon.finalPrice : origPrice;
+        const expiryText = appliedCoupon?.expiresAt
+          ? new Date(appliedCoupon.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+          : null;
 
-            <p className="text-gray-300 mb-8 leading-relaxed">
-              คุณต้องการสั่งซื้อ <span className="text-yellow-400 font-bold bg-yellow-500/10 px-2 py-1 rounded-md">{showBuyModal.name}</span><br/>
-              ในราคา <span className="text-yellow-400 font-black text-2xl eng-num pl-1">฿{showBuyModal.price}</span> ใช่หรือไม่?
-            </p>
-            <div className="flex gap-3">
-              <button onClick={() => setShowBuyModal(null)} className="smooth-btn flex-1 py-3.5 bg-black/40 border border-white/10 text-gray-300 font-bold rounded-xl hover:text-white">
-                ยกเลิก
-              </button>
-              <button onClick={confirmPurchase} className="smooth-btn flex-1 py-3.5 bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-bold rounded-xl shadow-[0_0_15px_rgba(212,175,55,0.2)]">
-                ยืนยันซื้อสินค้า
-              </button>
+        return (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 fade-in">
+            <div className="bg-[#0a0a0f] border border-yellow-500/40 rounded-2xl sm:rounded-3xl p-5 sm:p-7 max-w-md w-full shadow-[0_0_50px_rgba(212,175,55,0.18)] relative overflow-hidden">
+              <div className="h-[2px] absolute top-0 left-0 right-0 bg-gradient-to-r from-transparent via-yellow-500/70 to-transparent"></div>
+
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-black text-white">ยืนยันการสั่งซื้อ</h3>
+                  <div className="w-12 h-1 bg-yellow-500 rounded-full mt-1.5"></div>
+                </div>
+                <button
+                  onClick={() => { setShowBuyModal(null); setAppliedCoupon(null); setCouponInput(''); setCouponError(''); }}
+                  className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* 🔥 กล่องเตือน Denuvo */}
+              {showBuyModal.denuvo && (
+                <div className="mb-4 bg-red-500/10 border border-red-500/30 p-3 rounded-xl fade-in">
+                  <p className="text-red-400 text-xs font-bold flex items-center gap-1.5 mb-1">
+                    <AlertCircle size={14} /> คำเตือน: เกมนี้มีระบบป้องกัน Denuvo
+                  </p>
+                  <p className="text-gray-400 text-[11px] leading-relaxed">
+                    ตัวเกมจำกัดการเข้าใช้งานครั้งแรก 5 เครื่อง/วัน หากคิวเต็มอาจจะต้องรอ 1-3 วันในการเข้าเกมครั้งแรก
+                  </p>
+                </div>
+              )}
+
+              {/* Product & Price Summary */}
+              <div className="bg-black/50 border border-white/[0.08] rounded-2xl p-4 mb-4">
+                <p className="text-xs text-gray-400 mb-1">สินค้าที่เลือก</p>
+                <p className="text-base sm:text-lg font-extrabold text-white mb-3">{showBuyModal.name}</p>
+
+                {appliedCoupon ? (
+                  <div className="space-y-2 pt-2.5 border-t border-white/[0.08]">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="text-gray-500 line-through text-base font-bold eng-num">฿{origPrice}</span>
+                        <span className="text-yellow-400 font-black text-3xl eng-num">฿{finalPay}</span>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-400 text-xs font-black eng-num">
+                        ลด -{appliedCoupon.discountPercent}% (ประหยัด ฿{appliedCoupon.discountAmount})
+                      </span>
+                    </div>
+                    {expiryText && (
+                      <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] text-amber-300 font-bold">
+                        <Clock size={13} className="shrink-0 text-amber-400" />
+                        <span>โปรโมชั่นโค้ด {appliedCoupon.code} หมดเขต {expiryText} น. รีบใช้ก่อนหมดสิทธิ์!</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-baseline justify-between pt-2.5 border-t border-white/[0.08]">
+                    <span className="text-xs text-gray-400">ยอดชำระสุทธิ</span>
+                    <span className="text-yellow-400 font-black text-2xl sm:text-3xl eng-num">฿{origPrice}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* 🎟️ ช่องกรอกโค้ดส่วนลด (เฉพาะสินค้าของร้าน ไม่รวม Steam Offline / ไอดีเช่า) */}
+              {!isSteamExcluded && (
+                <div className="mb-5">
+                  <label className="block text-xs font-bold text-gray-300 mb-1.5">🎟️ มีโค้ดส่วนลดสินค้าไหม?</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder="กรอกโค้ดส่วนลด (เช่น SAVE20)"
+                      disabled={Boolean(appliedCoupon)}
+                      className="flex-1 px-3.5 py-2.5 bg-black/60 border border-white/15 focus:border-yellow-500 rounded-xl text-white text-sm uppercase outline-none disabled:opacity-60"
+                    />
+                    {appliedCoupon ? (
+                      <button
+                        type="button"
+                        onClick={() => { setAppliedCoupon(null); setCouponInput(''); setCouponError(''); }}
+                        className="px-3.5 py-2.5 rounded-xl bg-red-500/15 border border-red-500/35 text-red-400 hover:bg-red-500 hover:text-white text-xs font-bold transition-colors shrink-0"
+                      >
+                        ยกเลิกโค้ด
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleApplyCoupon(showBuyModal)}
+                        disabled={validatingCoupon}
+                        className="smooth-btn px-4 py-2.5 rounded-xl bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 text-yellow-300 font-bold text-xs shrink-0 disabled:opacity-50"
+                      >
+                        {validatingCoupon ? 'กำลังเช็ก...' : 'ใช้โค้ด'}
+                      </button>
+                    )}
+                  </div>
+                  {couponError && (
+                    <p className="text-red-400 text-[11px] font-medium mt-1.5">{couponError}</p>
+                  )}
+                </div>
+              )}
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => { setShowBuyModal(null); setAppliedCoupon(null); setCouponInput(''); setCouponError(''); }}
+                  className="smooth-btn flex-1 py-3 bg-white/5 border border-white/10 text-gray-300 font-bold text-sm rounded-xl hover:text-white"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  onClick={confirmPurchase}
+                  className="smooth-btn flex-1 py-3 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 font-bold text-sm rounded-xl shadow-[0_6px_22px_rgba(212,175,55,0.28)]"
+                >
+                  ยืนยันซื้อ (฿{finalPay})
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
 {/* 🔥 หน้าต่างเช่าไอดีพร้อมตารางเช่า 30 วัน & สถานะคิวว่างแบบเรียลไทม์ */}
       {showRentalModal && (() => {
