@@ -747,6 +747,15 @@ useEffect(() => {
       if (res.ok && data.valid) {
         setAppliedCoupon(data);
         setCouponError('');
+        const couponToSave = {
+          code: data.code,
+          discountType: data.discountType,
+          discountValue: data.discountValue,
+          minPurchase: 0,
+          expiresAt: data.expiresAt
+        };
+        setSavedCoupon(couponToSave);
+        try { localStorage.setItem('savedDiscountCoupon', JSON.stringify(couponToSave)); } catch (e) {}
         if (overrideCode === undefined) {
           showNotification(`✓ ใช้โค้ด ${data.code} ลด ${data.discountPercent}% (ประหยัด ฿${data.discountAmount})`, 'success');
         }
@@ -758,6 +767,28 @@ useEffect(() => {
       setCouponError('ไม่สามารถตรวจสอบโค้ดได้ กรุณาลองใหม่');
     }
     setValidatingCoupon(false);
+  };
+
+  const getCardDiscountPreview = (product) => {
+    if (!savedCoupon || !savedCoupon.code || !product) return null;
+    if (savedCoupon.expiresAt && new Date(savedCoupon.expiresAt) <= new Date()) return null;
+    const isSteamProd = Boolean(
+      product.is499k ||
+      product.badge === 'ไอดีเช่า' ||
+      String(product.badge || '').toUpperCase().includes('STEAM') ||
+      String(product.category || '').toUpperCase().includes('STEAM')
+    );
+    if (isSteamProd) return null;
+    const origPrice = Number(product.price) || 0;
+    if (origPrice <= 0 || origPrice < (Number(savedCoupon.minPurchase) || 0)) return null;
+    const rawDisc = savedCoupon.discountType === 'percent'
+      ? Math.round((origPrice * Number(savedCoupon.discountValue)) / 100)
+      : Math.round(Number(savedCoupon.discountValue));
+    const discountAmount = Math.max(0, Math.min(rawDisc, origPrice));
+    if (discountAmount <= 0) return null;
+    const finalPrice = Math.max(0, origPrice - discountAmount);
+    const discountPercent = Math.round((discountAmount / origPrice) * 100);
+    return { origPrice, finalPrice, discountAmount, discountPercent, code: savedCoupon.code, expiresAt: savedCoupon.expiresAt };
   };
 
   const checkAuth = async () => {
@@ -2187,6 +2218,7 @@ const confirmRentalPurchase = async () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {featuredProducts.map((product, idx) => {
                   const theme = cardThemeColors[idx % cardThemeColors.length];
+                  const disc = getCardDiscountPreview(product);
                   return (
                     <div
                       key={product._id}
@@ -2207,6 +2239,11 @@ const confirmRentalPurchase = async () => {
                           alt={product.name}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
+                        {disc && (
+                          <span className="absolute top-2 right-2 z-10 px-2.5 py-1 rounded-full bg-red-600/95 border border-red-300/40 text-white text-[11px] font-black shadow-lg eng-num">
+                            -{disc.discountPercent}%
+                          </span>
+                        )}
                         <div className="absolute inset-0 bg-black/65 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-2 p-3">
                           <span className="text-xs font-black tracking-wider brand-gradient-text font-poppins">SOCIETY×SHOP</span>
                           <button
@@ -2221,8 +2258,15 @@ const confirmRentalPurchase = async () => {
                       {/* Metadata */}
                       <div>
                         <h4 className="font-bold text-white text-base truncate mb-1">{product.name}</h4>
-                        <div className="flex items-baseline gap-2 mb-2">
-                          <span className="text-xl font-black text-white font-mono-num">฿{product.price.toFixed(2)}</span>
+                        <div className="flex items-baseline gap-2 mb-2 flex-wrap">
+                          {disc ? (
+                            <>
+                              <span className="text-xs text-gray-500 line-through font-mono-num">฿{disc.origPrice.toFixed(2)}</span>
+                              <span className="text-xl font-black text-yellow-400 font-mono-num">฿{disc.finalPrice.toFixed(2)}</span>
+                            </>
+                          ) : (
+                            <span className="text-xl font-black text-white font-mono-num">฿{product.price.toFixed(2)}</span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2 text-[11px] text-gray-400 mb-3">
                           <span className="inline-flex items-center gap-1 text-emerald-400">
@@ -2453,35 +2497,61 @@ const confirmRentalPurchase = async () => {
                   </div>
 
                   {/* Thumbnail */}
-                  <div className="relative aspect-[16/10] w-full mb-3.5 rounded-xl overflow-hidden bg-black/60 border border-white/5">
-                    <img
-                      src={product.image || '/images/5.jpg'}
-                      alt={product.name}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b10]/80 via-transparent to-transparent"></div>
-                  </div>
+                  {(() => {
+                    const disc = getCardDiscountPreview(product);
+                    return (
+                      <>
+                        <div className="relative aspect-[16/10] w-full mb-3.5 rounded-xl overflow-hidden bg-black/60 border border-white/5">
+                          <img
+                            src={product.image || '/images/5.jpg'}
+                            alt={product.name}
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                          {disc && (
+                            <span className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-red-600/95 border border-red-300/40 text-white text-[11px] font-black shadow-lg eng-num">
+                              ลด -{disc.discountPercent}%
+                            </span>
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b10]/80 via-transparent to-transparent"></div>
+                        </div>
 
-                  {/* Content & Action */}
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <h3 className="text-base sm:text-lg font-bold text-white line-clamp-1 mb-1" title={product.name}>
-                        {product.name}
-                      </h3>
-                      <p className="text-gray-400 text-xs leading-relaxed line-clamp-2 min-h-[32px]">
-                        {product.description || 'สินค้าดิจิทัลพร้อมจัดส่งอัตโนมัติ 24 ชม.'}
-                      </p>
-                    </div>
+                        {/* Content & Action */}
+                        <div className="flex-1 flex flex-col justify-between">
+                          <div>
+                            <h3 className="text-base sm:text-lg font-bold text-white line-clamp-1 mb-1" title={product.name}>
+                              {product.name}
+                            </h3>
+                            <p className="text-gray-400 text-xs leading-relaxed line-clamp-2 min-h-[32px]">
+                              {product.description || 'สินค้าดิจิทัลพร้อมจัดส่งอัตโนมัติ 24 ชม.'}
+                            </p>
+                          </div>
 
-                    <div className="mt-4 pt-3.5 border-t border-white/10 space-y-3">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-xl sm:text-2xl font-black text-white font-mono-num">
-                          ฿{Number(product.price).toFixed(2)}
-                        </span>
-                        <span className="text-[11px] text-gray-400 font-mono-num">
-                          ขายแล้ว {product.soldCount || 0} ชิ้น
-                        </span>
-                      </div>
+                          <div className="mt-4 pt-3.5 border-t border-white/10 space-y-3">
+                            <div className="flex items-baseline justify-between gap-2">
+                              {disc ? (
+                                <div className="flex items-baseline gap-2 flex-wrap">
+                                  <span className="text-xs sm:text-sm text-gray-500 line-through font-mono-num">
+                                    ฿{disc.origPrice.toFixed(2)}
+                                  </span>
+                                  <span className="text-xl sm:text-2xl font-black text-yellow-400 font-mono-num">
+                                    ฿{disc.finalPrice.toFixed(2)}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="text-xl sm:text-2xl font-black text-white font-mono-num">
+                                  ฿{Number(product.price).toFixed(2)}
+                                </span>
+                              )}
+                              <span className="text-[11px] text-gray-400 font-mono-num">
+                                ขายแล้ว {product.soldCount || 0} ชิ้น
+                              </span>
+                            </div>
+                            {disc && disc.expiresAt && (
+                              <div className="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1 flex items-center gap-1.5 font-semibold">
+                                <Clock size={11} className="shrink-0 text-amber-400" />
+                                <span className="truncate">โค้ด {disc.code} หมดเขต {new Date(disc.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} น.</span>
+                              </div>
+                            )}
 
                       <div className="flex items-center justify-between text-[11px] text-gray-400">
                         {product.badge === 'ไอดีเช่า' ? (() => {
@@ -2530,6 +2600,9 @@ const confirmRentalPurchase = async () => {
                       </button>
                     </div>
                   </div>
+                      </>
+                    );
+                  })()}
                 </div>
               ))}
             </div>
@@ -4554,7 +4627,13 @@ const confirmRentalPurchase = async () => {
                     {appliedCoupon ? (
                       <button
                         type="button"
-                        onClick={() => { setAppliedCoupon(null); setCouponInput(''); setCouponError(''); }}
+                        onClick={() => {
+                          setAppliedCoupon(null);
+                          setCouponInput('');
+                          setCouponError('');
+                          setSavedCoupon(null);
+                          try { localStorage.removeItem('savedDiscountCoupon'); } catch (e) {}
+                        }}
                         className="px-3.5 py-2.5 rounded-xl bg-red-500/15 border border-red-500/35 text-red-400 hover:bg-red-500 hover:text-white text-xs font-bold transition-colors shrink-0"
                       >
                         ยกเลิกโค้ด
