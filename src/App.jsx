@@ -920,7 +920,7 @@ const confirmRentalPurchase = async () => {
   );
 
   const globalStyles = `
-    @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Poppins:wght@400;600;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
     :root {
       --brand-primary: #f5c542;
       --brand-secondary: #d4af37;
@@ -931,12 +931,13 @@ const confirmRentalPurchase = async () => {
     body {
       margin: 0;
       padding: 0;
-      font-family: 'Kanit', sans-serif;
+      font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif;
       background-color: #040406;
       color: #f8fafc;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
-    .font-poppins, h1, .eng-num { font-family: 'Poppins', 'JetBrains Mono', sans-serif; font-variant-numeric: tabular-nums; }
+    .font-poppins, h1, .eng-num { font-family: 'Plus Jakarta Sans', 'Prompt', sans-serif; font-variant-numeric: tabular-nums; }
     .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
 
     /* Ambient edge glows like gummyx.store */
@@ -1378,10 +1379,10 @@ const confirmRentalPurchase = async () => {
   };
 
   const cardThemeColors = [
-    { btn: 'from-yellow-300 via-yellow-500 to-amber-600 shadow-yellow-500/25 text-black', pill: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/35', border: 'hover:border-yellow-500/55' },
-    { btn: 'from-amber-300 via-amber-500 to-yellow-600 shadow-amber-500/25 text-black', pill: 'bg-amber-500/15 text-amber-300 border-amber-500/35', border: 'hover:border-amber-400/55' },
-    { btn: 'from-yellow-200 via-yellow-400 to-amber-500 shadow-yellow-400/25 text-black', pill: 'bg-yellow-400/15 text-yellow-300 border-yellow-400/35', border: 'hover:border-yellow-400/55' },
-    { btn: 'from-amber-400 via-yellow-500 to-amber-700 shadow-amber-500/25 text-black', pill: 'bg-amber-500/15 text-amber-400 border-amber-500/35', border: 'hover:border-amber-500/55' }
+    { btn: 'from-amber-500 via-yellow-600 to-amber-700 shadow-amber-600/30 text-white border border-yellow-300/25', pill: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/35', border: 'hover:border-yellow-500/55' },
+    { btn: 'from-yellow-600 via-amber-600 to-amber-700 shadow-amber-600/30 text-white border border-yellow-300/25', pill: 'bg-amber-500/15 text-amber-300 border-amber-500/35', border: 'hover:border-amber-400/55' },
+    { btn: 'from-amber-500 via-amber-600 to-yellow-700 shadow-amber-600/30 text-white border border-yellow-300/25', pill: 'bg-yellow-400/15 text-yellow-300 border-yellow-400/35', border: 'hover:border-yellow-400/55' },
+    { btn: 'from-amber-600 via-yellow-600 to-amber-800 shadow-amber-600/30 text-white border border-yellow-300/25', pill: 'bg-amber-500/15 text-amber-400 border-amber-500/35', border: 'hover:border-amber-500/55' }
   ];
 
   return (
@@ -1935,10 +1936,10 @@ const confirmRentalPurchase = async () => {
                       <button
                         onClick={() => handleBuy(product)}
                         disabled={product.stock === 0}
-                        className={`smooth-btn w-full py-2.5 rounded-xl font-black text-sm transition-all ${
+                        className={`smooth-btn w-full py-2.5 rounded-xl font-bold text-sm tracking-wide transition-all ${
                           product.stock === 0
                             ? 'bg-white/5 text-gray-500 border border-white/5 cursor-not-allowed'
-                            : 'bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black shadow-[0_6px_20px_rgba(212,175,55,0.28)]'
+                            : 'bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 shadow-[0_6px_20px_rgba(217,119,6,0.3)] hover:brightness-110'
                         }`}
                       >
                         {product.stock === 0 ? 'สินค้าหมด' : 'สั่งซื้อสินค้า'}
