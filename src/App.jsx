@@ -9,6 +9,7 @@ import {
 import { io } from 'socket.io-client'; 
 
 const API_URL = 'https://society-backend-dpj5.onrender.com/api';
+const DISCORD_CLIENT_ID = '1570727609074057326';
 const socket = io('https://society-backend-dpj5.onrender.com', {
   transports: ['websocket', 'polling']
 });
@@ -316,12 +317,58 @@ useEffect(() => {
     systempf: "https://www.mediafire.com/file/g6caw7kn5j4fy4f/OPTIMIZATION_-_THE_ULTIMATE_CONFIG.bat/file"
   };
 
+  const handleDiscordLogin = () => {
+    const redirectUri = `${window.location.origin}/`;
+    const url =
+      `https://discord.com/api/oauth2/authorize` +
+      `?client_id=${encodeURIComponent(DISCORD_CLIENT_ID)}` +
+      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+      `&response_type=token` +
+      `&scope=${encodeURIComponent('identify email')}`;
+    window.location.href = url;
+  };
+
   useEffect(() => {
     loadProducts();
-    checkAuth();
     loadAnnouncements();
     loadRecentOrders();
     loadDiscordWidget();
+
+    const handleDiscordCallback = async () => {
+      const hash = window.location.hash || '';
+      if (!hash.includes('access_token=')) return false;
+      const params = new URLSearchParams(hash.replace(/^#/, ''));
+      const accessToken = params.get('access_token');
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      if (!accessToken) return false;
+      try {
+        setLoading(true);
+        const res = await fetch(`${API_URL}/auth/discord`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accessToken })
+        });
+        const data = await res.json();
+        if (res.ok && data.token) {
+          localStorage.setItem('token', data.token);
+          setUser(data.user);
+          setIsGuest(false);
+          setCurrentPage('landing');
+          showNotification(`เข้าสู่ระบบด้วย Discord สำเร็จ! ยินดีต้อนรับ ${data.user.username}`, 'success');
+          return true;
+        }
+        showNotification(data.message || 'เข้าสู่ระบบด้วย Discord ไม่สำเร็จ', 'error');
+      } catch (err) {
+        showNotification('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่', 'error');
+      } finally {
+        setLoading(false);
+      }
+      return false;
+    };
+
+    handleDiscordCallback().then((loggedIn) => {
+      if (!loggedIn) checkAuth();
+    });
 
     socket.on('productSold', (data) => {
       setProducts((prevProducts) =>
@@ -1443,9 +1490,27 @@ const confirmRentalPurchase = async () => {
               <button 
                 type="submit" 
                 disabled={loading} 
-                className="smooth-btn w-full mt-6 py-4 bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-bold text-lg rounded-xl shadow-[0_0_15px_rgba(212,175,55,0.3)] disabled:opacity-50"
+                className="smooth-btn w-full mt-6 py-3.5 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 font-bold text-base sm:text-lg rounded-xl shadow-[0_6px_24px_rgba(212,175,55,0.28)] disabled:opacity-50"
               >
                 {loading ? 'กำลังประมวลผล...' : (authMode === 'signup' ? 'ยืนยันสมัครสมาชิก' : 'เข้าสู่ระบบ')}
+              </button>
+
+              <div className="relative flex items-center py-2">
+                <div className="flex-grow border-t border-white/10"></div>
+                <span className="flex-shrink mx-3 text-xs text-gray-500 font-medium">หรือเข้าสู่ระบบด่วน</span>
+                <div className="flex-grow border-t border-white/10"></div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleDiscordLogin}
+                disabled={loading}
+                className="smooth-btn w-full py-3.5 bg-[#5865F2] hover:bg-[#4752C4] text-white font-bold text-sm sm:text-base rounded-xl shadow-[0_6px_22px_rgba(88,101,242,0.3)] border border-[#7289da]/30 flex items-center justify-center gap-2.5 disabled:opacity-50"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                </svg>
+                <span>เข้าสู่ระบบด้วย Discord</span>
               </button>
             </form>
           )}
@@ -2536,212 +2601,325 @@ const confirmRentalPurchase = async () => {
         )}
 
         {currentPage === 'orders' && !isGuest && (
-          <div className="fade-in">
-            <h2 className="text-3xl font-black mb-6">ประวัติการสั่งซื้อ (ORDERS)</h2>
-            <div className="space-y-6">
+          <div className="fade-in max-w-5xl mx-auto">
+            {/* Header Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7 pb-5 border-b border-yellow-500/15">
+              <div className="flex items-center gap-3.5">
+                <div className="w-1.5 h-10 rounded-full bg-gradient-to-b from-yellow-300 via-yellow-500 to-amber-700 shadow-[0_0_14px_rgba(245,197,66,0.45)] shrink-0"></div>
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">ประวัติการสั่งซื้อ</h2>
+                  <p className="text-xs sm:text-sm text-gray-400 mt-0.5">ตรวจสอบรายการสินค้า คีย์ลิขสิทธิ์ และกดรับสินค้าอัตโนมัติได้ตลอดเวลา</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="bg-[#0b0b10] border border-white/[0.08] px-3.5 py-2 rounded-xl flex items-center gap-2">
+                  <ShoppingBag size={14} className="text-yellow-400" />
+                  <span className="text-xs text-gray-400">ทั้งหมด</span>
+                  <span className="text-sm font-black text-white eng-num">{orders.length}</span>
+                  <span className="text-xs text-gray-500">รายการ</span>
+                </div>
+                <div className="bg-[#0b0b10] border border-yellow-500/20 px-3.5 py-2 rounded-xl flex items-center gap-2">
+                  <span className="text-xs text-gray-400">ยอดรวม</span>
+                  <span className="text-sm font-black text-yellow-400 eng-num">
+                    ฿{orders.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString()}
+                  </span>
+                </div>
+                <button
+                  onClick={loadOrders}
+                  className="smooth-btn bg-[#0b0b10] hover:bg-yellow-500/10 border border-white/10 hover:border-yellow-500/35 text-gray-300 hover:text-yellow-300 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
+                  title="รีเฟรชรายการ"
+                >
+                  <RefreshCw size={14} /> รีเฟรช
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-5">
               {orders.length === 0 ? (
-                <div className="glass-panel rounded-3xl p-16 text-center text-gray-500 border-white/5">
-                  <ShoppingBag size={56} className="mx-auto mb-4 opacity-20 text-white" />
-                  <p className="text-lg">คุณยังไม่เคยสั่งซื้อสินค้า</p>
+                <div className="bg-[#0a0a0f]/90 border border-yellow-500/15 rounded-3xl p-12 sm:p-16 text-center shadow-2xl relative overflow-hidden">
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(245,197,66,0.06),transparent_60%)] pointer-events-none"></div>
+                  <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-yellow-500/10 border border-yellow-500/25 flex items-center justify-center text-yellow-400">
+                    <ShoppingBag size={30} />
+                  </div>
+                  <p className="text-lg sm:text-xl font-bold text-white mb-1.5">คุณยังไม่เคยสั่งซื้อสินค้า</p>
+                  <p className="text-xs sm:text-sm text-gray-400 mb-6">เลือกชมสินค้าในร้านและรับสินค้าอัตโนมัติทันทีหลังชำระเงิน</p>
+                  <button
+                    onClick={() => setCurrentPage('shop')}
+                    className="smooth-btn inline-flex items-center gap-2 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 px-7 py-3 rounded-xl font-bold text-sm shadow-[0_6px_22px_rgba(212,175,55,0.28)]"
+                  >
+                    ไปเลือกซื้อสินค้า <ArrowRight size={16} />
+                  </button>
                 </div>
               ) : orders.map((order, idx) => {
-                const pName = order.productName.toUpperCase(); 
-                let productType = 'admin_install'; 
-                
-                // เช็กเพิ่ม: ถ้าข้อมูลที่ได้มาขึ้นต้นด้วย ID: แสดงว่าเป็นสินค้า 499K (บัญชีเกม)
+                const pName = (order.productName || '').toUpperCase();
+                let productType = 'admin_install';
+
                 if (order.licenseKey && order.licenseKey.startsWith('ID:')) {
                   productType = 'account_info';
+                } else if (pName.includes('CMD')) {
+                  productType = 'key_and_download';
+                } else if (pName.includes('EXTERNAL') || pName.includes('RESHADE') || pName.includes('SYSTEM TUNING') || order.downloadUrl) {
+                  productType = 'download_only';
                 }
-                else if (pName.includes('CMD')) { 
-                  productType = 'key_and_download'; 
-                } else if (pName.includes('EXTERNAL') || pName.includes('RESHADE') || pName.includes('SYSTEM TUNING') || order.downloadUrl) { 
-                  productType = 'download_only'; 
-                }
-                
-                let dLink = order.downloadUrl || "#"; 
+
+                let dLink = order.downloadUrl || "#";
                 if (dLink === "#") {
-                  if (pName.includes('EXTERNAL')) dLink = STORE_LINKS.external; 
-                  else if (pName.includes('RESHADE')) dLink = STORE_LINKS.reshade; 
+                  if (pName.includes('EXTERNAL')) dLink = STORE_LINKS.external;
+                  else if (pName.includes('RESHADE')) dLink = STORE_LINKS.reshade;
                   else if (pName.includes('CMD')) dLink = STORE_LINKS.cmd;
                   else if (pName.includes('SYSTEM TUNING')) dLink = STORE_LINKS.systempf;
                 }
-                
+
+                const orderDateRaw = order.date || order.createdAt;
+                const orderDateLabel = orderDateRaw
+                  ? new Date(orderDateRaw).toLocaleString('th-TH', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+                  : null;
+
                 return (
-                  <div key={idx} className="glass-panel rounded-2xl p-6 flex flex-col gap-5 border-white/5">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div>
-                        <p className="font-bold text-xl text-white mb-1">{order.productName}</p>
-                        <p className="text-gray-500 text-sm eng-num">รหัสคำสั่งซื้อ: #{order.orderCode || order._id}</p>
+                  <div key={order._id || idx} className="bg-[#0a0a0f]/95 border border-white/[0.08] hover:border-yellow-500/30 rounded-2xl overflow-hidden transition-all shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
+                    {/* Top Gold Hairline */}
+                    <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-yellow-500/50 to-transparent"></div>
+
+                    {/* Order Header */}
+                    <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-yellow-500/15 to-amber-700/10 border border-yellow-500/25 flex items-center justify-center text-yellow-400 shrink-0 mt-0.5">
+                          {productType === 'account_info' ? <ShieldCheck size={22} /> : productType === 'download_only' ? <Download size={22} /> : <Key size={22} />}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-extrabold text-base sm:text-xl text-white leading-snug break-words">{order.productName}</h3>
+                          <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-gray-300 text-[11px] sm:text-xs font-mono eng-num">
+                              #{order.orderCode || order._id}
+                            </span>
+                            {orderDateLabel && (
+                              <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs text-gray-500">
+                                <Clock size={12} /> {orderDateLabel}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between">
-                        <p className="text-yellow-400 font-black text-2xl eng-num">฿{order.price}</p>
-                        <span className="mt-2 px-3 py-1 rounded-full text-xs font-bold border bg-green-500/10 text-green-400 border-green-500/20">
-                          ✓ สำเร็จ (รับสินค้าแล้ว)
+
+                      <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-white/[0.06] shrink-0">
+                        <p className="text-yellow-400 font-black text-xl sm:text-2xl eng-num">฿{Number(order.price || 0).toLocaleString()}</p>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border bg-emerald-500/10 text-emerald-400 border-emerald-500/25">
+                          <CheckCircle size={12} /> {order.ticketClaimed ? 'รับสินค้าแล้ว' : 'ชำระเงินสำเร็จ'}
                         </span>
                       </div>
                     </div>
 
-                    <div className="key-box rounded-xl p-5 border border-yellow-500/20 fade-in shadow-inner">
-                      <h4 className="text-white font-bold mb-4 flex items-center gap-2">
-                        <Key size={16} className="text-yellow-400"/> สถานะการรับสินค้า
-                      </h4>
-                      
+                    {/* Delivery Content Box */}
+                    <div className="bg-black/45 border-t border-white/[0.06] p-4 sm:p-5">
+                      <div className="flex items-center gap-2 mb-3.5">
+                        <span className="w-5 h-5 rounded-md bg-yellow-500/15 border border-yellow-500/25 flex items-center justify-center text-yellow-400">
+                          <Key size={11} />
+                        </span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-gray-300">ช่องทางรับสินค้า</span>
+                      </div>
+
                       {productType === 'admin_install' && order.orderCode && (
                         order.ticketClaimed ? (
-                          <div className="bg-black/60 p-6 rounded-xl border border-green-500/30 text-center flex flex-col items-center justify-center">
-                            <CheckCircle size={36} className="text-green-400 mb-3" />
-                            <p className="text-white font-bold text-lg mb-1">รับสินค้า &amp; รับยศผ่านเว็บ Ticket แล้ว</p>
-                            <p className="text-gray-400 text-sm mb-5">รหัสคำสั่งซื้อ #{order.orderCode} ถูกส่งมอบสินค้าและมอบยศ Discord เรียบร้อยแล้ว</p>
-                            <a href="https://web-ticket-five.vercel.app/login" target="_blank" rel="noreferrer" className="smooth-btn bg-green-600 hover:bg-green-500 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg flex items-center gap-2 w-fit mx-auto">
-                              เปิดหน้าเว็บ Ticket
+                          <div className="bg-[#0d1110] p-4 sm:p-5 rounded-xl border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-start gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
+                                <CheckCircle size={20} />
+                              </div>
+                              <div>
+                                <p className="text-white font-bold text-sm sm:text-base">รับสินค้า &amp; รับยศผ่านเว็บ Ticket แล้ว</p>
+                                <p className="text-gray-400 text-xs sm:text-sm mt-0.5">รหัสคำสั่งซื้อ #{order.orderCode} ถูกส่งมอบและมอบยศ Discord เรียบร้อยแล้ว</p>
+                              </div>
+                            </div>
+                            <a
+                              href="https://web-ticket-five.vercel.app/login"
+                              target="_blank"
+                              rel="noreferrer"
+                              className="smooth-btn bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-lg flex items-center justify-center gap-2 shrink-0"
+                            >
+                              เปิดหน้าเว็บ Ticket <ArrowRight size={15} />
                             </a>
                           </div>
                         ) : (
-                          <div className="bg-black/60 p-6 rounded-xl border border-indigo-500/30 text-center flex flex-col items-center justify-center">
-                            <CheckCircle size={36} className="text-indigo-400 mb-3" />
-                            <p className="text-white font-bold text-lg mb-1">รับสินค้า &amp; รับยศอัตโนมัติผ่านเว็บ Ticket</p>
-                            <p className="text-gray-400 text-sm mb-5">กดปุ่มด้านล่างเพื่อเข้าสู่ระบบเว็บ Ticket จากนั้นระบบจะส่งสินค้าและมอบยศ Discord ให้อัตโนมัติทันที</p>
-                            <a href={`https://web-ticket-five.vercel.app/login?claim_order=${encodeURIComponent(order.orderCode)}`} target="_blank" rel="noreferrer" className="smooth-btn bg-[#5865F2] hover:bg-[#4752C4] text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg flex items-center gap-2 w-fit mx-auto">
-                              เข้าเว็บ Ticket เพื่อรับสินค้าอัตโนมัติ
+                          <div className="bg-[#0e0c07] p-4 sm:p-5 rounded-xl border border-yellow-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-start gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-400 shrink-0">
+                                <Sparkles size={20} />
+                              </div>
+                              <div>
+                                <p className="text-white font-bold text-sm sm:text-base">รับสินค้า &amp; รับยศอัตโนมัติผ่านเว็บ Ticket</p>
+                                <p className="text-gray-400 text-xs sm:text-sm mt-0.5">กดปุ่มเพื่อเข้าสู่ระบบเว็บ Ticket จากนั้นระบบจะส่งสินค้าและมอบยศ Discord ให้อัตโนมัติทันที</p>
+                              </div>
+                            </div>
+                            <a
+                              href={`https://web-ticket-five.vercel.app/login?claim_order=${encodeURIComponent(order.orderCode)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="smooth-btn bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-[0_6px_20px_rgba(212,175,55,0.28)] flex items-center justify-center gap-2 shrink-0"
+                            >
+                              เข้าเว็บ Ticket รับสินค้า <ArrowRight size={15} />
                             </a>
                           </div>
                         )
                       )}
+
                       {productType === 'admin_install' && !order.orderCode && (
-                        <div className="bg-black/60 p-6 rounded-xl border border-white/5 text-center flex flex-col items-center justify-center">
-                          <AlertCircle size={36} className="text-yellow-400 mb-3" />
-                          <p className="text-white font-bold text-lg mb-1">สินค้านี้ต้องให้ Admin ติดตั้งให้</p>
-                          <p className="text-gray-400 text-sm mb-5">กรุณาเข้าร่วม Discord เปิดทิคเก็ต และส่งรหัสคำสั่งซื้อนี้ให้ Admin</p>
-                          <a href={STORE_LINKS.discord} target="_blank" rel="noreferrer" className="smooth-btn bg-[#5865F2] hover:bg-[#4752C4] text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg flex items-center gap-2 w-fit mx-auto">
-                            💬 ติดต่อ Admin ใน Discord
+                        <div className="bg-[#0e0c07] p-4 sm:p-5 rounded-xl border border-yellow-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-yellow-500/15 border border-yellow-500/25 flex items-center justify-center text-yellow-400 shrink-0">
+                              <AlertCircle size={20} />
+                            </div>
+                            <div>
+                              <p className="text-white font-bold text-sm sm:text-base">สินค้านี้ติดตั้งโดยทีมงาน Admin</p>
+                              <p className="text-gray-400 text-xs sm:text-sm mt-0.5">กรุณาเข้าร่วม Discord เปิดทิคเก็ต และส่งรหัสคำสั่งซื้อนี้ให้แอดมิน</p>
+                            </div>
+                          </div>
+                          <a
+                            href={STORE_LINKS.discord}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="smooth-btn bg-[#5865F2] hover:bg-[#4752C4] text-white px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-lg flex items-center justify-center gap-2 shrink-0"
+                          >
+                            <MessageSquare size={15} /> ติดต่อ Admin ใน Discord
                           </a>
                         </div>
                       )}
-                      
-                     {productType === 'account_info' && (
-                        <div className="bg-black/60 p-6 rounded-xl border border-blue-500/30 flex flex-col justify-center relative overflow-hidden">
-                          <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl"></div>
-                          <span className="text-gray-400 text-sm mb-2 font-bold flex items-center gap-2">
-                            🎮 บัญชี Steam ของคุณ (ไอดี | รหัสผ่าน)
-                          </span>
-                          <code className="text-blue-400 font-bold eng-num text-lg md:text-xl select-all bg-blue-500/10 border border-blue-500/20 px-5 py-3 rounded-lg inline-block w-fit shadow-inner mb-4">
-                            {order.licenseKey}
-                          </code>
-                          
-                          {/* ส่วนของ Steam Guard */}
-                          <div className="bg-gray-900/80 border border-white/5 p-4 rounded-xl mt-2 relative z-10">
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                              <div>
-                                <span className="text-white font-bold text-sm block mb-1 flex items-center gap-2">
-                                  <ShieldCheck size={16} className="text-green-400"/> Steam Guard Code
-                                </span>
-                                <span className="text-gray-500 text-xs">หากระบบถามหาโค้ด กดปุ่มเพื่อรับโค้ดเข้าใช้งาน</span>
+
+                      {productType === 'account_info' && (
+                        <div className="space-y-3.5">
+                          <div className="bg-[#0c0d13] p-4 sm:p-5 rounded-xl border border-yellow-500/20 relative overflow-hidden">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <span className="text-gray-400 text-xs font-bold block mb-1.5">🎮 บัญชี Steam ของคุณ (ไอดี | รหัสผ่าน)</span>
+                                <code className="text-yellow-300 font-bold eng-num text-sm sm:text-base md:text-lg select-all bg-yellow-500/10 border border-yellow-500/20 px-3.5 py-2 rounded-lg inline-block break-all">
+                                  {order.licenseKey}
+                                </code>
                               </div>
-                              
-                              {steamCodes[order._id] ? (
-  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 w-full">
-    <div className="bg-green-500/10 border border-green-500/20 px-6 py-2 rounded-lg text-center animate-pulse">
-      <span className="text-xs text-green-500 block mb-1">โค้ดของคุณคือ</span>
-      <span className="text-2xl font-black text-green-400 tracking-widest eng-num">{steamCodes[order._id]}</span>
-    </div>
-
-    {/* ปุ่มขอโค้ด พร้อมตัวนับเวลา (ย้ายมาอยู่มุมขวาในกรอบเดียวกัน) */}
-    <button 
-      onClick={() => handleGetSteamGuard(order._id)}
-      disabled={guardCooldowns[order._id] > 0 || fetchingCode[order._id]}
-      className={`smooth-btn px-4 py-2.5 rounded-lg font-bold text-sm transition-all whitespace-nowrap ${
-        guardCooldowns[order._id] > 0
-          ? 'bg-gray-600/50 text-gray-400 cursor-not-allowed shadow-none'
-          : 'bg-green-500 hover:bg-green-400 text-black shadow-[0_0_10px_rgba(34,197,94,0.3)] disabled:opacity-50'
-      }`}
-    >
-      {fetchingCode[order._id] ? (
-        'กำลังดึงโค้ด...'
-      ) : guardCooldowns[order._id] > 0 ? (
-        `รอ ${guardCooldowns[order._id]} วิ`
-      ) : (
-        'ขอโค้ด Steam Guard'
-      )}
-    </button>
-  </div>
-) : (
-  <button 
-    onClick={() => handleGetSteamGuard(order._id)}
-    disabled={guardCooldowns[order._id] > 0 || fetchingCode[order._id]}
-    className={`smooth-btn px-4 py-2.5 rounded-lg font-bold text-sm transition-all whitespace-nowrap ${
-      guardCooldowns[order._id] > 0
-        ? 'bg-gray-600/50 text-gray-400 cursor-not-allowed shadow-none'
-        : 'bg-green-500 hover:bg-green-400 text-black shadow-[0_0_10px_rgba(34,197,94,0.3)] disabled:opacity-50'
-    }`}
-  >
-    {fetchingCode[order._id] ? (
-      'กำลังดึงโค้ด...'
-    ) : guardCooldowns[order._id] > 0 ? (
-      `รอ ${guardCooldowns[order._id]} วิ`
-    ) : (
-      'ขอโค้ด Steam Guard'
-    )}
-  </button>
-)}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(order.licenseKey || '');
+                                  showNotification('คัดลอกข้อมูลบัญชี Steam แล้ว!', 'success');
+                                }}
+                                className="smooth-btn bg-white/[0.06] hover:bg-yellow-500/15 border border-white/10 hover:border-yellow-500/35 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0 w-fit"
+                              >
+                                คัดลอกไอดี
+                              </button>
                             </div>
+
+                            {/* Steam Guard */}
+                            <div className="bg-black/50 border border-white/[0.06] p-3.5 sm:p-4 rounded-xl mt-3.5">
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                  <span className="text-white font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                                    <ShieldCheck size={15} className="text-emerald-400" /> Steam Guard Code
+                                  </span>
+                                  <span className="text-gray-500 text-[11px] block mt-0.5">หาก Steam ถามหาโค้ด กดปุ่มเพื่อรับโค้ดเข้าใช้งาน</span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-3">
+                                  {steamCodes[order._id] && (
+                                    <div className="bg-emerald-500/10 border border-emerald-500/25 px-4 py-1.5 rounded-lg text-center">
+                                      <span className="text-[10px] text-emerald-400 block">โค้ดของคุณ</span>
+                                      <span className="text-xl font-black text-emerald-300 tracking-widest eng-num">{steamCodes[order._id]}</span>
+                                    </div>
+                                  )}
+                                  <button
+                                    onClick={() => handleGetSteamGuard(order._id)}
+                                    disabled={guardCooldowns[order._id] > 0 || fetchingCode[order._id]}
+                                    className={`smooth-btn px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap ${
+                                      guardCooldowns[order._id] > 0
+                                        ? 'bg-white/5 text-gray-500 border border-white/10 cursor-not-allowed'
+                                        : 'bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 shadow-lg disabled:opacity-50'
+                                    }`}
+                                  >
+                                    {fetchingCode[order._id]
+                                      ? 'กำลังดึงโค้ด...'
+                                      : guardCooldowns[order._id] > 0
+                                        ? `รอ ${guardCooldowns[order._id]} วิ`
+                                        : 'ขอโค้ด Steam Guard'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            {order.expiresAt || (order.productName || '').includes('เช่า') ? (
+                              <div className="bg-yellow-500/[0.07] border border-yellow-500/20 p-3 rounded-xl mt-3.5">
+                                <p className="text-yellow-400 text-xs font-bold mb-1 flex items-center gap-1.5"><AlertCircle size={13} /> กฎสำหรับไอดีเช่า (เล่นออนไลน์ได้)</p>
+                                <p className="text-gray-400 text-[11px] leading-relaxed">
+                                  ✓ สามารถเข้าเล่นโหมดออนไลน์ (Online Mode) ร่วมกับผู้อื่นได้ตามปกติ<br />
+                                  ❌ ห้ามเปลี่ยน รหัสผ่าน / อีเมล / ชื่อโปรไฟล์ เด็ดขาด<br />
+                                  ⚠️ กรุณา <b>ออกจากระบบ (Log out) ก่อนเวลาหมด 5 นาที</b> เพื่อป้องกันปัญหาไอดีค้าง
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="bg-red-500/[0.07] border border-red-500/20 p-3 rounded-xl mt-3.5">
+                                <p className="text-red-400 text-xs font-bold mb-1 flex items-center gap-1.5"><AlertCircle size={13} /> กฎสำหรับเกมซื้อขาด (Steam Offline)</p>
+                                <p className="text-gray-400 text-[11px] leading-relaxed">
+                                  ❌ <b>ห้ามเล่นโหมดออนไลน์เด็ดขาด</b> ให้ปรับ Steam เป็น &quot;Go Offline&quot; ทุกครั้งก่อนเข้าเล่น<br />
+                                  ⚠️ กรณีลง Windows ใหม่ กรุณาแจ้งแอดมินและออกจากระบบก่อน มิฉะนั้นจะต้องสั่งซื้อใหม่
+                                </p>
+                              </div>
+                            )}
+
+                            <RentalTimer startAt={order.startAt} expiresAt={order.expiresAt} />
                           </div>
-                        
-                          {/* 🔥 แยกคำเตือนระหว่าง "ไอดีเช่า" กับ "ซื้อขาด" (ย้ายมาไว้ข้างในนี้) */}
-                          {order.expiresAt || order.productName.includes('เช่า') ? (
-                            <div className="bg-yellow-500/10 border border-yellow-500/20 p-3 rounded-xl mt-4">
-                              <p className="text-yellow-400 text-xs font-bold mb-1 flex items-center gap-1"><AlertCircle size={14}/> กฎสำหรับไอดีเช่า (เล่นออนไลน์ได้)</p>
-                              <p className="text-gray-400 text-[11px] leading-relaxed">
-                                ✓ สามารถเข้าเล่นโหมดออนไลน์ (Online Mode) ร่วมกับผู้อื่นได้ตามปกติ<br/>
-                                ❌ ห้ามเปลี่ยน รหัสผ่าน / อีเมล / ชื่อโปรไฟล์ เด็ดขาด<br/>
-                                ⚠️ กรุณา <b>ออกจากระบบ (Log out) ก่อนเวลาหมด 5 นาที</b> เพื่อป้องกันปัญหาไอดีค้าง
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="bg-red-500/10 border border-red-500/20 p-3 rounded-xl mt-4">
-                              <p className="text-red-400 text-xs font-bold mb-1 flex items-center gap-1"><AlertCircle size={14}/> กฎสำหรับเกมซื้อขาด (Steam Offline)</p>
-                              <p className="text-gray-400 text-[11px] leading-relaxed">
-                                ❌ <b>ห้ามเล่นโหมดออนไลน์เด็ดขาด</b> ให้ปรับ Steam เป็น "Go Offline" ทุกครั้งก่อนเข้าเล่น<br/>
-                                ⚠️ กรณีลง Windows ใหม่ กรุณาแจ้งแอดมินและออกจากระบบก่อน มิฉะนั้นจะต้องสั่งซื้อใหม่
-                              </p>
-                            </div>
-                          )}
-                          
-                          {/* 🔥 เอาหลอดเวลามาวางไว้ตรงนี้เลยครับ! */}
-                          <RentalTimer startAt={order.startAt} expiresAt={order.expiresAt} />
-
                         </div>
                       )}
-                      
-                      {/* ของเดิมที่อยู่ข้างล่าง ปล่อยไว้เหมือนเดิมครับ */}
+
                       {productType === 'download_only' && (
-                        <div className="bg-black/60 p-6 rounded-xl border border-white/5 flex flex-col sm:flex-row items-center justify-between gap-5">
+                        <div className="bg-[#0e0c07] p-4 sm:p-5 rounded-xl border border-yellow-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <div>
-                            <p className="text-white font-bold text-lg mb-1">ไฟล์ของคุณพร้อมแล้ว 🎉</p>
-                            <p className="text-gray-400 text-sm">ดาวน์โหลด แตกไฟล์ และสามารถเปิดใช้งานได้ทันที</p>
+                            <p className="text-white font-bold text-sm sm:text-base">ไฟล์ของคุณพร้อมดาวน์โหลดแล้ว</p>
+                            <p className="text-gray-400 text-xs sm:text-sm mt-0.5">ดาวน์โหลด แตกไฟล์ และสามารถเปิดใช้งานได้ทันที</p>
                           </div>
-                          <a href={dLink} target="_blank" rel="noreferrer" className="smooth-btn flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-8 py-3.5 rounded-xl font-bold transition-all whitespace-nowrap shadow-[0_0_15px_rgba(37,99,235,0.3)]">
-                            <Download size={20}/> ดาวน์โหลดไฟล์
+                          <a
+                            href={dLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="smooth-btn flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all whitespace-nowrap shadow-[0_6px_20px_rgba(212,175,55,0.28)]"
+                          >
+                            <Download size={16} /> ดาวน์โหลดไฟล์
                           </a>
                         </div>
                       )}
-                      
+
                       {productType === 'key_and_download' && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="bg-black/60 p-5 rounded-xl border border-white/5 flex flex-col justify-center relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-20 h-20 bg-yellow-500/10 rounded-full blur-xl"></div>
-                            <span className="text-gray-400 text-xs mb-2">License Key ของคุณ (คลิกเพื่อคลุมดำ)</span>
-                            <code className="text-yellow-400 font-bold eng-num text-xl select-all bg-yellow-500/10 border border-yellow-500/20 px-4 py-2 rounded-lg inline-block w-fit">
-                              {order.licenseKey || 'ติดต่อแอดมินเพื่อรับสินค้า'}
-                            </code>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                          <div className="bg-[#0c0c11] p-4 rounded-xl border border-yellow-500/20 flex flex-col justify-between gap-2.5">
+                            <span className="text-gray-400 text-xs font-bold">License Key ของคุณ</span>
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <code className="text-yellow-300 font-bold eng-num text-base sm:text-lg select-all bg-yellow-500/10 border border-yellow-500/20 px-3.5 py-2 rounded-lg break-all">
+                                {order.licenseKey || 'ติดต่อแอดมินเพื่อรับสินค้า'}
+                              </code>
+                              {order.licenseKey && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(order.licenseKey);
+                                    showNotification('คัดลอก License Key แล้ว!', 'success');
+                                  }}
+                                  className="smooth-btn bg-white/[0.06] hover:bg-yellow-500/15 border border-white/10 hover:border-yellow-500/35 text-white px-3.5 py-2 rounded-lg text-xs font-bold"
+                                >
+                                  คัดลอกคีย์
+                                </button>
+                              )}
+                            </div>
                           </div>
-                          <div className="flex flex-col gap-3">
-                            <a href={dLink} target="_blank" rel="noreferrer" className="smooth-btn flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white p-3.5 rounded-xl font-bold transition-all shadow-lg">
-                              <Download size={18}/> โหลดไฟล์โปรแกรม
+
+                          <div className="flex flex-col justify-between gap-2.5">
+                            <a
+                              href={dLink}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="smooth-btn flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 p-3 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-[0_6px_20px_rgba(212,175,55,0.28)]"
+                            >
+                              <Download size={16} /> โหลดไฟล์โปรแกรม
                             </a>
-                            <div className="bg-gray-900/80 border border-white/5 p-3 rounded-xl text-xs text-gray-400 flex items-center justify-between px-4">
+                            <div className="bg-black/40 border border-white/[0.06] p-3 rounded-xl text-xs text-gray-400 flex items-center justify-between px-4">
                               <span>พบปัญหาการใช้งาน?</span>
-                              <a href={STORE_LINKS.discord} target="_blank" rel="noreferrer" className="text-[#5865F2] hover:text-white font-bold transition-all flex items-center gap-1">
-                                แจ้ง Admin
+                              <a href={STORE_LINKS.discord} target="_blank" rel="noreferrer" className="text-yellow-400 hover:text-yellow-300 font-bold transition-all flex items-center gap-1">
+                                แจ้ง Admin →
                               </a>
                             </div>
                           </div>
