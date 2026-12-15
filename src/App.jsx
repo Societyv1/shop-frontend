@@ -2253,191 +2253,284 @@ const confirmRentalPurchase = async () => {
         )}
 
         {currentPage === 'refill' && !isGuest && (
-          <div className="fade-in">
-            <h2 className="text-3xl font-black mb-6">เติมเงิน (REFILL)</h2>
-            <div className="bg-neutral-900 border border-white/10 rounded-2xl p-6 shadow-2xl mb-12">
-              <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
-                <span className="text-yellow-500">⚡</span> เติมเงินอัตโนมัติ (Dynamic QR)
-              </h2>
-              {/* 🔥 กล่องเตือนก่อนเติมเงิน */}
-              <div className="bg-red-500/10 border border-red-500/30 p-4 rounded-xl mb-6 fade-in">
-                <p className="text-red-400 font-bold text-sm flex items-center gap-2 mb-1">
-                  <AlertCircle size={16}/> ประกาศสำคัญก่อนเติมเงิน
-                </p>
-                <p className="text-gray-400 text-[11px] md:text-xs">
-                  สำหรับลูกค้าที่ต้องการซื้อ <b className="text-yellow-400">"ไอดีเช่า"</b> กรุณากลับไปหน้าร้านและ <b>"กดปุ่มสั่งซื้อเพื่อเช็กคิวว่าง"</b> ก่อนทำการเติมเงินทุกครั้ง (สามารถกดเช็กคิวได้แม้ยอดเงินเป็น 0)<br/>ทางร้านขอสงวนสิทธิ์ <u>ไม่รับโอนเงินคืนทุกกรณี</u> หากลูกค้าเติมเงินเข้ามาแล้วคิวเช่าเต็ม
-                </p>
-              </div>
-              {!qrImage ? (
-                <div className="space-y-4 fade-in">
-                  <div>
-                    <label className="block text-gray-400 mb-2 text-sm">ระบุจำนวนเงินที่ต้องการเติม (บาท)</label>
-                    <input 
-                      type="number" 
-                      value={refillAmount} 
-                      onChange={(e) => setRefillAmount(e.target.value)} 
-                      placeholder="เช่น 10, 35, 100 ไม่จำกัดยอดเติมขั้นต่ำ" 
-                      className="w-full bg-black/50 border border-white/10 rounded-xl p-4 text-white text-xl font-bold focus:outline-none focus:border-yellow-500 transition-colors"
-                    />
-                  </div>
-                  <button 
-                    onClick={handleGenerateQR} 
-                    disabled={loading || !refillAmount} 
-                    className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-4 rounded-xl transition-all disabled:opacity-50"
-                  >
-                    {loading ? 'กำลังสร้าง QR Code...' : 'สร้าง QR Code เพื่อจ่ายเงิน'}
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 fade-in">
-                  <div className="bg-white rounded-2xl p-6 flex flex-col items-center justify-center text-black">
-                    <img src={qrImage} alt="PromptPay QR" className="w-48 h-48 mb-4 border-4 border-gray-100 rounded-xl" />
-                    <p className="font-bold text-lg text-center">สแกนจ่ายผ่านแอปธนาคาร</p>
-                    <p className="text-2xl font-black text-blue-600 mt-2">฿{expectedAmount}.00</p>
-                    <p className="text-sm text-gray-500 mt-2">ชื่อบัญชี: นาย อภิวรรธน์ ภู่ถาวร</p>
-                    <button 
-                      onClick={() => { setQrImage(null); setRefillAmount(''); setSlipPreview(null); setSlipImage(null); }} 
-                      className="mt-4 text-xs text-red-500 underline"
-                    >
-                      ยกเลิก / เปลี่ยนยอดเงิน
-                    </button>
-                  </div>
-                  <div className="flex flex-col justify-between">
-                    <div className="bg-black/30 border border-dashed border-white/20 rounded-2xl p-6 text-center hover:border-yellow-500 transition-colors cursor-pointer relative h-full flex flex-col justify-center min-h-[250px]">
-                      <input type="file" accept="image/*" onChange={handleSlipUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                      {slipPreview ? ( 
-                        <img src={slipPreview} className="mx-auto max-h-48 object-contain rounded-xl" alt="Slip Preview" /> 
-                      ) : (
-                        <div className="py-8">
-                          <div className="text-yellow-500 text-4xl mb-2">📸</div>
-                          <p className="text-gray-300 font-bold">แตะเพื่อเลือกรูปสลิป</p>
-                          <p className="text-gray-500 text-sm mt-1">ต้องเป็นสลิปยอด {expectedAmount} บาทเท่านั้น แนะนำไฟล์ JPG หรือ PNG</p>
-                        </div>
-                      )}
-                    </div>
-                    <button 
-                      onClick={submitSlip} 
-                      disabled={!slipImage || loading} 
-                      className="w-full mt-4 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white font-bold py-4 rounded-xl transition-all shadow-[0_0_15px_rgba(217,119,6,0.3)] disabled:opacity-50 disabled:shadow-none"
-                    >
-                      {loading ? 'กำลังตรวจสอบสลิปด้วย AI...' : 'ยืนยันการเติมเงิน'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={async () => {
-                        setLoading(true);
-                        try {
-                          const res = await fetch(`${API_URL}/refill/mobile-session`, {
-                            method: 'POST',
-                            headers: {
-                              'Content-Type': 'application/json',
-                              'Authorization': `Bearer ${localStorage.getItem('token')}`
-                            },
-                            body: JSON.stringify({ amount: expectedAmount })
-                          });
-                          const data = await res.json();
-                          if (res.ok && data.success) {
-                            setMobileSlipSession(data);
-                          } else {
-                            showNotification(data.message || 'สร้าง QR ส่งสลิปไม่สำเร็จ', 'error');
-                          }
-                        } catch (err) {
-                          showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
-                        }
-                        setLoading(false);
-                      }}
-                      className="smooth-btn w-full mt-3 py-3 rounded-xl bg-white/5 hover:bg-yellow-500/15 border border-yellow-500/35 text-yellow-300 font-bold text-sm flex items-center justify-center gap-2 transition-all"
-                    >
-                      <Smartphone size={17} />
-                      <span>สแกน QR ส่งสลิปผ่านมือถือ</span>
-                    </button>
-                  </div>
-                </div>
-              )}
+          <div className="fade-in space-y-6 pb-8">
 
-              {/* 📱 Modal QR ส่งสลิปผ่านมือถือ */}
-              {mobileSlipSession && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[160] flex items-center justify-center p-4 fade-in">
-                  <div className="glass-panel border border-yellow-500/40 rounded-2xl sm:rounded-3xl p-6 max-w-sm w-full text-center shadow-[0_0_50px_rgba(212,175,55,0.2)] space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-yellow-400 flex items-center gap-1.5">
-                        <Smartphone size={15} /> ส่งสลิปผ่านมือถือ
+            {/* 🔥 Refill Header + Current Balance */}
+            <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-yellow-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-1.5 h-10 rounded-full bg-gradient-to-b from-yellow-300 to-amber-600 shrink-0"></div>
+                <div>
+                  <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white">เติมเงินเข้าบัญชี</h2>
+                  <p className="text-xs text-gray-400 mt-0.5">PromptPay อัตโนมัติ 24 ชม. • ตรวจสลิปไว • รองรับส่งสลิปผ่านมือถือ</p>
+                </div>
+              </div>
+
+              <div className="bg-[#0b0a07] border border-yellow-500/30 rounded-2xl px-4 py-2.5 flex items-center gap-3 self-start sm:self-auto">
+                <div className="w-9 h-9 rounded-xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-400">
+                  <Wallet size={18} />
+                </div>
+                <div>
+                  <span className="text-[11px] text-gray-400 block leading-none">ยอดเงินคงเหลือ</span>
+                  <span className="text-lg sm:text-xl font-black text-yellow-400 font-mono-num">฿{user?.balance.toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* ⚠️ Notice Banner */}
+            <div className="glass-panel border border-red-500/25 bg-red-500/[0.06] px-4 sm:px-5 py-3.5 rounded-2xl flex items-start gap-3">
+              <AlertCircle size={18} className="text-red-400 shrink-0 mt-0.5" />
+              <p className="text-gray-300 text-xs leading-relaxed">
+                <b className="text-red-400">ประกาศสำคัญ:</b> สำหรับลูกค้าที่ต้องการซื้อ <b className="text-yellow-400">"ไอดีเช่า"</b> กรุณากลับไปหน้าร้านและกดปุ่มสั่งซื้อเพื่อเช็กคิวว่างก่อนเติมเงินทุกครั้ง (ทางร้านขอสงวนสิทธิ์ไม่รับโอนเงินคืนหากคิวเช่าเต็ม)
+              </p>
+            </div>
+
+            {/* Main 2-Column Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+              {/* Left (7 cols): PromptPay Dynamic QR Top-up */}
+              <div className="lg:col-span-7 glass-panel border border-white/10 rounded-2xl sm:rounded-3xl p-5 sm:p-6 space-y-5">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-400 text-sm">⚡</div>
+                    <div>
+                      <h3 className="text-base sm:text-lg font-bold text-white leading-tight">เติมเงินผ่าน QR PromptPay</h3>
+                      <p className="text-[11px] text-gray-400">ไม่มีขั้นต่ำ • เงินเข้าอัตโนมัติทันทีหลังตรวจสลิป</p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-full">AUTO 24/7</span>
+                </div>
+
+                {!qrImage ? (
+                  <div className="space-y-5 fade-in">
+                    {/* Quick Amount Presets */}
+                    <div>
+                      <label className="block text-xs text-gray-400 mb-2">เลือกยอดเงินด่วน</label>
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        {[10, 30, 50, 100, 200, 500].map((amt) => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => setRefillAmount(String(amt))}
+                            className={`smooth-btn py-2 rounded-xl text-xs sm:text-sm font-bold font-mono-num border transition-all ${
+                              Number(refillAmount) === amt
+                                ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/60 shadow-[0_0_12px_rgba(212,175,55,0.2)]'
+                                : 'bg-[#0b0a07] text-gray-300 border-white/10 hover:border-yellow-500/40 hover:text-yellow-300'
+                            }`}
+                          >
+                            ฿{amt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Custom Amount Input */}
+                    <div>
+                      <label className="block text-xs text-gray-400 mb-2">หรือระบุจำนวนเงินที่ต้องการเติม (บาท)</label>
+                      <div className="relative">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-yellow-400 font-black text-xl font-mono-num">฿</span>
+                        <input
+                          type="number"
+                          min="1"
+                          value={refillAmount}
+                          onChange={(e) => setRefillAmount(e.target.value)}
+                          placeholder="0.00"
+                          className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500/60 rounded-2xl pl-10 pr-4 py-4 text-white text-2xl font-black font-mono-num focus:outline-none transition-colors placeholder-gray-600"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={handleGenerateQR}
+                      disabled={loading || !refillAmount}
+                      className="smooth-btn w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 font-bold text-sm sm:text-base shadow-[0_8px_24px_rgba(217,119,6,0.3)] hover:brightness-110 disabled:opacity-45 disabled:shadow-none"
+                    >
+                      {loading ? 'กำลังสร้าง QR Code...' : 'สร้าง QR Code เพื่อชำระเงิน →'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 fade-in">
+                    {/* PromptPay QR Card */}
+                    <div className="bg-[#0b0a07] border border-yellow-500/25 rounded-2xl p-5 flex flex-col items-center justify-between text-center">
+                      <span className="text-[11px] font-bold text-yellow-400 bg-yellow-500/10 border border-yellow-500/25 px-3 py-1 rounded-full mb-3">
+                        สแกนจ่ายผ่านแอปธนาคาร
                       </span>
-                      <button onClick={() => setMobileSlipSession(null)} className="text-gray-400 hover:text-white p-1">
-                        <X size={18} />
+                      <div className="bg-white p-3 rounded-2xl shadow-lg">
+                        <img src={qrImage} alt="PromptPay QR" className="w-44 h-44 rounded-lg" />
+                      </div>
+                      <div className="mt-4">
+                        <p className="text-2xl font-black text-yellow-400 font-mono-num">฿{Number(expectedAmount).toFixed(2)}</p>
+                        <p className="text-xs text-gray-400 mt-1">นาย อภิวรรธน์ ภู่ถาวร</p>
+                      </div>
+                      <button
+                        onClick={() => { setQrImage(null); setRefillAmount(''); setSlipPreview(null); setSlipImage(null); }}
+                        className="mt-4 text-xs text-red-400 hover:text-red-300 underline"
+                      >
+                        ยกเลิก / เปลี่ยนยอดเงิน
                       </button>
                     </div>
-                    <h3 className="text-lg font-black text-white">สแกน QR ด้วยกล้องมือถือ</h3>
-                    <p className="text-xs text-gray-400">
-                      เพื่อเปิดหน้าอัปโหลดสลิปสำหรับยอด <b className="text-yellow-400 font-mono-num">฿{Number(mobileSlipSession.amount).toFixed(2)}</b> (หน้านี้จะอัปเดตยอดเงินให้อัตโนมัติเมื่อส่งสำเร็จ)
-                    </p>
-                    <div className="bg-white p-3 rounded-2xl inline-block mx-auto shadow-lg">
-                      <img src={mobileSlipSession.qrImage} alt="Mobile Slip QR" className="w-52 h-52 rounded-lg" />
+
+                    {/* Slip Upload + Mobile QR Column */}
+                    <div className="flex flex-col justify-between gap-3">
+                      <div className="bg-[#0b0a07] border-2 border-dashed border-yellow-500/30 hover:border-yellow-500/70 rounded-2xl p-5 text-center transition-colors cursor-pointer relative flex-1 flex flex-col items-center justify-center min-h-[210px]">
+                        <input type="file" accept="image/*" onChange={handleSlipUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                        {slipPreview ? (
+                          <img src={slipPreview} className="mx-auto max-h-44 object-contain rounded-xl border border-yellow-500/30" alt="Slip Preview" />
+                        ) : (
+                          <div>
+                            <div className="w-12 h-12 rounded-2xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-2xl mx-auto mb-2.5">📸</div>
+                            <p className="text-white font-bold text-sm">แตะเพื่อเลือกรูปสลิป</p>
+                            <p className="text-gray-400 text-xs mt-1">ต้องเป็นสลิปยอด ฿{expectedAmount} เท่านั้น</p>
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        onClick={submitSlip}
+                        disabled={!slipImage || loading}
+                        className="smooth-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 font-bold text-sm shadow-[0_6px_20px_rgba(217,119,6,0.3)] disabled:opacity-45 disabled:shadow-none"
+                      >
+                        {loading ? 'กำลังตรวจสอบสลิป...' : 'ยืนยันและตรวจสอบสลิป'}
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={async () => {
+                          setLoading(true);
+                          try {
+                            const res = await fetch(`${API_URL}/refill/mobile-session`, {
+                              method: 'POST',
+                              headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('token')}`
+                              },
+                              body: JSON.stringify({ amount: expectedAmount })
+                            });
+                            const data = await res.json();
+                            if (res.ok && data.success) {
+                              setMobileSlipSession(data);
+                            } else {
+                              showNotification(data.message || 'สร้าง QR ส่งสลิปไม่สำเร็จ', 'error');
+                            }
+                          } catch (err) {
+                            showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+                          }
+                          setLoading(false);
+                        }}
+                        className="smooth-btn w-full py-3 rounded-xl bg-white/5 hover:bg-yellow-500/15 border border-yellow-500/35 text-yellow-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all"
+                      >
+                        <Smartphone size={16} />
+                        <span>สแกน QR ส่งสลิปผ่านมือถือ</span>
+                      </button>
                     </div>
-                    <div className="text-[11px] text-emerald-400 flex items-center justify-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                      กำลังรอรับสลิปจากมือถือ... (อายุลิงก์ 15 นาที)
+                  </div>
+                )}
+
+                {/* 📱 Modal QR ส่งสลิปผ่านมือถือ */}
+                {mobileSlipSession && (
+                  <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[160] flex items-center justify-center p-4 fade-in">
+                    <div className="glass-panel border border-yellow-500/40 rounded-2xl sm:rounded-3xl p-6 max-w-sm w-full text-center shadow-[0_0_50px_rgba(212,175,55,0.2)] space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-yellow-400 flex items-center gap-1.5">
+                          <Smartphone size={15} /> ส่งสลิปผ่านมือถือ
+                        </span>
+                        <button onClick={() => setMobileSlipSession(null)} className="text-gray-400 hover:text-white p-1">
+                          <X size={18} />
+                        </button>
+                      </div>
+                      <h3 className="text-lg font-black text-white">สแกน QR ด้วยกล้องมือถือ</h3>
+                      <p className="text-xs text-gray-400">
+                        เพื่อเปิดหน้าอัปโหลดสลิปสำหรับยอด <b className="text-yellow-400 font-mono-num">฿{Number(mobileSlipSession.amount).toFixed(2)}</b> (หน้านี้จะอัปเดตยอดเงินให้อัตโนมัติเมื่อส่งสำเร็จ)
+                      </p>
+                      <div className="bg-white p-3 rounded-2xl inline-block mx-auto shadow-lg">
+                        <img src={mobileSlipSession.qrImage} alt="Mobile Slip QR" className="w-52 h-52 rounded-lg" />
+                      </div>
+                      <div className="text-[11px] text-emerald-400 flex items-center justify-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        กำลังรอรับสลิปจากมือถือ... (อายุลิงก์ 15 นาที)
+                      </div>
+                      <button
+                        onClick={() => setMobileSlipSession(null)}
+                        className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs"
+                      >
+                        ปิดหน้าต่างนี้
+                      </button>
                     </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Right (5 cols): Promo Code + Refill History */}
+              <div className="lg:col-span-5 space-y-6">
+                {/* 🎁 Promo Code Card */}
+                <div className="glass-panel border border-yellow-500/20 rounded-2xl sm:rounded-3xl p-5 sm:p-6 space-y-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-sm">🎁</div>
+                    <div>
+                      <h3 className="text-base font-bold text-white leading-tight">แลกโค้ดโบนัสเติมเงิน</h3>
+                      <p className="text-[11px] text-gray-400">กรอกโค้ดโปรโมชันเพื่อรับเครดิตเพิ่มทันที</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={promoCodeInput}
+                      onChange={(e) => setPromoCodeInput(e.target.value)}
+                      placeholder="เช่น SOCIETY50"
+                      className="flex-1 min-w-0 bg-[#0b0a07] border border-white/10 focus:border-yellow-500/60 rounded-xl px-4 py-3 text-white text-sm uppercase font-bold tracking-wider outline-none placeholder-gray-600"
+                    />
                     <button
-                      onClick={() => setMobileSlipSession(null)}
-                      className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-xs"
+                      onClick={handleRedeemPromoCode}
+                      disabled={loading || !promoCodeInput}
+                      className="smooth-btn bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md disabled:opacity-45 whitespace-nowrap"
                     >
-                      ปิดหน้าต่างนี้
+                      {loading ? 'รอสักครู่...' : 'แลกโค้ด'}
                     </button>
                   </div>
                 </div>
-              )}
-            </div>
 
-            <div className="glass-panel border border-yellow-500/20 rounded-2xl p-6 mt-8">
-              <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                <span className="text-yellow-500">🎁</span> แลกรับโค้ดส่วนลด / โบนัสเติมเงิน
-              </h3>
-              <p className="text-gray-400 text-sm mb-4">มีโค้ดโปรโมชันจากทางร้าน สามารถกรอกเพื่อรับเครดิตเงินเพิ่มเข้าบัญชีได้ทันที</p>
-              
-              <div className="flex flex-col sm:flex-row gap-3">
-                <input 
-                  type="text" 
-                  value={promoCodeInput}
-                  onChange={(e) => setPromoCodeInput(e.target.value)}
-                  placeholder="กรอกโค้ดส่วนลดที่นี่ (เช่น SOCIETY50)" 
-                  className="flex-1 bg-black/50 border border-white/10 rounded-xl px-4 py-3.5 text-white uppercase font-bold tracking-wider outline-none focus:border-yellow-500 transition-all placeholder-gray-500"
-                />
-                <button 
-                  onClick={handleRedeemPromoCode}
-                  disabled={loading || !promoCodeInput}
-                  className="smooth-btn bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-bold px-8 py-3.5 rounded-xl shadow-[0_0_15px_rgba(212,175,55,0.2)] disabled:opacity-50 whitespace-nowrap"
-                >
-                  {loading ? 'กำลังตรวจสอบ...' : 'use code'}
-                </button>
-              </div>
-            </div>
+                {/* 🕒 Refill History Card */}
+                <div className="glass-panel border border-white/10 rounded-2xl sm:rounded-3xl p-5 sm:p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                      <Clock size={17} className="text-yellow-400" /> ประวัติการเติมเงิน
+                    </h3>
+                    <span className="text-[11px] text-gray-500 font-mono-num">{refillHistory.length} รายการ</span>
+                  </div>
 
-            <div className="fade-in">
-              <h3 className="text-2xl font-bold mb-6 flex items-center gap-2"><Clock className="text-gray-400"/> ประวัติการทำรายการ</h3>
-              <div className="space-y-3">
-                {refillHistory.length === 0 ? ( 
-                  <div className="glass-panel rounded-2xl p-8 text-center text-gray-500 border-white/5">ยังไม่มีข้อมูลการเติมเงิน</div> 
-                ) : (
-                  refillHistory.map((item, idx) => (
-                    <div key={idx} className="smooth-hover glass-panel rounded-2xl p-5 flex justify-between items-center border-white/5">
-                      <div className="flex items-center gap-4">
-                        <div className="bg-black/40 p-3 rounded-xl border border-white/5">
-                          <Wallet className="text-yellow-400" size={20}/>
-                        </div>
-                        <div>
-                          <p className="font-bold text-lg text-white eng-num">฿{item.amount}</p>
-                          <p className="text-gray-500 text-sm">{new Date(item.date).toLocaleString('th-TH')}</p>
-                        </div>
+                  <div className="space-y-2.5 max-h-[340px] overflow-y-auto custom-scrollbar pr-1">
+                    {refillHistory.length === 0 ? (
+                      <div className="bg-[#0b0a07] border border-white/5 rounded-2xl py-10 text-center text-gray-500 text-xs">
+                        ยังไม่มีประวัติการเติมเงิน
                       </div>
-                      <span className={`px-4 py-1.5 rounded-full text-sm font-bold border ${item.status === 'verified' ? 'bg-green-500/10 text-green-400 border-green-500/20' : item.status === 'pending' ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
-                        {item.status === 'verified' ? '✓ สำเร็จ' : item.status === 'pending' ? '⏳ รอดำเนินการ' : '✗ ไม่สำเร็จ'}
-                      </span>
-                    </div>
-                  ))
-                )}
+                    ) : (
+                      refillHistory.map((item, idx) => (
+                        <div key={idx} className="bg-[#0b0a07] border border-white/5 hover:border-yellow-500/30 rounded-xl p-3.5 flex items-center justify-between gap-3 transition-colors">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-yellow-500/10 border border-yellow-500/25 flex items-center justify-center text-yellow-400 shrink-0">
+                              <Wallet size={16} />
+                            </div>
+                            <div>
+                              <p className="font-bold text-sm text-white font-mono-num">+฿{Number(item.amount).toFixed(2)}</p>
+                              <p className="text-[11px] text-gray-500">{new Date(item.date).toLocaleString('th-TH')}</p>
+                            </div>
+                          </div>
+                          <span className={`px-3 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap ${
+                            item.status === 'verified'
+                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                              : item.status === 'pending'
+                                ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/25'
+                                : 'bg-red-500/10 text-red-400 border-red-500/25'
+                          }`}>
+                            {item.status === 'verified' ? '✓ สำเร็จ' : item.status === 'pending' ? '⏳ รอตรวจ' : '✗ ไม่สำเร็จ'}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
               </div>
+
             </div>
           </div>
         )}
