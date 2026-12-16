@@ -3126,7 +3126,7 @@ const confirmRentalPurchase = async () => {
                   productType = 'account_info';
                 } else if (pName.includes('CMD')) {
                   productType = 'key_and_download';
-                } else if (pName.includes('EXTERNAL') || pName.includes('RESHADE') || pName.includes('SYSTEM TUNING') || order.downloadUrl) {
+                } else if (pName.includes('RESHADE') || pName.includes('SYSTEM TUNING') || order.downloadUrl) {
                   productType = 'download_only';
                 }
 
