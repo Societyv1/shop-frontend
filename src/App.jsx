@@ -398,6 +398,8 @@ export default function SOCIETYxSHOP() {
   const [couponError, setCouponError] = useState('');
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [adminCoupons, setAdminCoupons] = useState([]);
+  const [pending499kOrders, setPending499kOrders] = useState([]);
+  const [fulfillingOrderId, setFulfillingOrderId] = useState(null);
   const [lastCreatedPromo, setLastCreatedPromo] = useState(null);
   const [detailProduct, setDetailProduct] = useState(null);
   const [detailMediaTab, setDetailMediaTab] = useState('image');
@@ -617,9 +619,26 @@ useEffect(() => {
       });
     });
 
+    socket.on('orderFulfilled', (data) => {
+      setUser((prev) => {
+        if (prev && String(prev._id) === String(data.userId)) {
+          loadOrders();
+          checkAuth();
+          showNotification(
+            data.refunded
+              ? `↩️ ออเดอร์ #${data.orderCode} ถูกยกเลิกและคืนเงินเข้ากระเป๋าแล้ว`
+              : `✓ แอดมินส่งบัญชี Steam สำหรับ ${data.productName} แล้ว! ไปที่หน้าประวัติเพื่อรับไอดี`,
+            data.refunded ? 'warning' : 'success'
+          );
+        }
+        return prev;
+      });
+    });
+
     return () => {
       socket.off('productSold');
       socket.off('mobileRefillCompleted');
+      socket.off('orderFulfilled');
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -735,6 +754,61 @@ useEffect(() => {
         if (Array.isArray(data)) setAdminCoupons(data);
       }
     } catch (err) {}
+  };
+
+  const loadPending499kOrders = async () => {
+    try {
+      const res = await fetch(`${API_URL}/admin/pending-499k`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setPending499kOrders(data);
+      }
+    } catch (err) {}
+  };
+
+  const handleFulfill499k = async (orderId, orderCode) => {
+    setFulfillingOrderId(orderId);
+    try {
+      const res = await fetch(`${API_URL}/admin/orders/${orderId}/fulfill-499k`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showNotification(data.message || `✓ ส่งของ #${orderCode} สำเร็จ!`, 'success');
+        loadPending499kOrders();
+        loadAdminData();
+      } else {
+        showNotification(data.message || 'ส่งของ 499K ไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+    }
+    setFulfillingOrderId(null);
+  };
+
+  const handleRefund499k = async (orderId, orderCode, price) => {
+    if (!window.confirm(`ต้องการยกเลิกออเดอร์ #${orderCode} และคืนเงิน ฿${price} เข้ากระเป๋าลูกค้าใช่หรือไม่?`)) return;
+    setFulfillingOrderId(orderId);
+    try {
+      const res = await fetch(`${API_URL}/admin/orders/${orderId}/refund-499k`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showNotification(data.message || '✓ คืนเงินเรียบร้อยแล้ว', 'success');
+        loadPending499kOrders();
+        loadAdminData();
+      } else {
+        showNotification(data.message || 'คืนเงินไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+    }
+    setFulfillingOrderId(null);
   };
 
   const handleApplyCoupon = async (product, overrideCode) => {
@@ -1036,6 +1110,7 @@ useEffect(() => {
       if (resUsers.ok) setAdminUsers(await resUsers.json());
 
       loadAdminCoupons();
+      loadPending499kOrders();
     } catch (err) {}
   };
 
@@ -1309,7 +1384,12 @@ const handleGetSteamGuard = async (orderId) => {
           setSavedCoupon(null);
           try { localStorage.removeItem('savedDiscountCoupon'); } catch (e) {}
         }
-        showNotification(`✓ ซื้อ ${product.name} สำเร็จ! ไปที่ประวัติเพื่อรับของ`, 'success'); 
+        showNotification(
+          data.pending499k
+            ? `⏳ ${data.message}`
+            : `✓ ซื้อ ${product.name} สำเร็จ! ไปที่ประวัติเพื่อรับของ`,
+          'success'
+        ); 
         loadOrders(); 
         loadProducts();
       } else { 
@@ -1369,7 +1449,12 @@ const confirmRentalPurchase = async () => {
       const data = await res.json();
       if (res.ok) { 
         setUser({ ...user, balance: data.newBalance }); 
-        showNotification(`✓ เช่า ${product.name} สำเร็จ! ไปที่ประวัติเพื่อรับของ`, 'success'); 
+        showNotification(
+          data.pending499k
+            ? `⏳ ${data.message}`
+            : `✓ เช่า ${product.name} สำเร็จ! ไปที่ประวัติเพื่อรับของ`,
+          'success'
+        ); 
         loadOrders(); 
         loadProducts();
       } else { 
@@ -3171,9 +3256,19 @@ const confirmRentalPurchase = async () => {
 
                       <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-white/[0.06] shrink-0">
                         <p className="text-yellow-400 font-black text-xl sm:text-2xl eng-num">฿{Number(order.price || 0).toLocaleString()}</p>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border bg-emerald-500/10 text-emerald-400 border-emerald-500/25">
-                          <CheckCircle size={12} /> {order.ticketClaimed ? 'รับสินค้าแล้ว' : 'ชำระเงินสำเร็จ'}
-                        </span>
+                        {order.status === 'pending_499k' ? (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border bg-amber-500/15 text-amber-300 border-amber-500/35 animate-pulse">
+                            <Clock size={12} /> กำลังเตรียมบัญชี Steam
+                          </span>
+                        ) : order.status === 'refunded' ? (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border bg-red-500/10 text-red-400 border-red-500/30">
+                            <AlertCircle size={12} /> ยกเลิกและคืนเงินแล้ว
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border bg-emerald-500/10 text-emerald-400 border-emerald-500/25">
+                            <CheckCircle size={12} /> {order.ticketClaimed ? 'รับสินค้าแล้ว' : 'ชำระเงินสำเร็จ'}
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -3185,6 +3280,34 @@ const confirmRentalPurchase = async () => {
                         </span>
                         <span className="text-xs font-bold uppercase tracking-wider text-gray-300">ช่องทางรับสินค้า</span>
                       </div>
+
+                      {order.status === 'pending_499k' ? (
+                        <div className="bg-[#120e07] p-4 sm:p-5 rounded-xl border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400 shrink-0">
+                              <Clock size={20} className="animate-spin" />
+                            </div>
+                            <div>
+                              <p className="text-amber-300 font-bold text-sm sm:text-base">ชำระเงินสำเร็จแล้ว • แอดมินกำลังจัดเตรียมบัญชี Steam</p>
+                              <p className="text-gray-400 text-xs sm:text-sm mt-0.5">
+                                ระบบได้แจ้งเตือนแอดมินเรียบร้อยแล้ว (ปกติ 5–15 นาที) เมื่อพร้อมข้อมูลไอดี+รหัสผ่านและปุ่มขอ Steam Guard จะปรากฏในหน้านี้ทันที
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={loadOrders}
+                            className="smooth-btn bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 text-yellow-300 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shrink-0"
+                          >
+                            <RefreshCw size={14} /> เช็กสถานะ
+                          </button>
+                        </div>
+                      ) : order.status === 'refunded' ? (
+                        <div className="bg-red-500/[0.07] p-4 rounded-xl border border-red-500/25 text-xs sm:text-sm text-red-300">
+                          ออเดอร์นี้ถูกยกเลิกและคืนเงินจำนวน <b>฿{Number(order.price || 0).toLocaleString()}</b> กลับเข้ากระเป๋าเครดิตของคุณเรียบร้อยแล้ว
+                        </div>
+                      ) : (
+                      <>
 
                       {productType === 'admin_install' && order.orderCode && (
                         order.ticketClaimed ? (
@@ -3391,6 +3514,8 @@ const confirmRentalPurchase = async () => {
                             </div>
                           </div>
                         </div>
+                      )}
+                      </>
                       )}
                     </div>
                   </div>
@@ -3739,6 +3864,7 @@ const confirmRentalPurchase = async () => {
             {/* 🧭 Clean Admin Sub-Tabs */}
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
               {[
+                { id: 'pending499k', label: `⏳ คิวรอส่ง 499K (${pending499kOrders.length})` },
                 { id: 'products', label: `📦 จัดการสินค้า (${products.length})` },
                 { id: 'users', label: `👥 ผู้ใช้งาน (${adminUsers.length})` },
                 { id: 'marketing', label: '🎁 โค้ดเติมเงิน & ประกาศ' },
@@ -3746,17 +3872,106 @@ const confirmRentalPurchase = async () => {
               ].map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => setAdminTab(tab.id)}
+                  onClick={() => {
+                    setAdminTab(tab.id);
+                    if (tab.id === 'pending499k') loadPending499kOrders();
+                  }}
                   className={`smooth-btn px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
                     adminTab === tab.id
                       ? 'bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/30 shadow-[0_4px_16px_rgba(217,119,6,0.3)]'
-                      : 'glass-panel text-gray-300 hover:text-yellow-300 border border-white/10'
+                      : tab.id === 'pending499k' && pending499kOrders.length > 0
+                        ? 'bg-red-500/15 text-red-300 border border-red-500/45 animate-pulse'
+                        : 'glass-panel text-gray-300 hover:text-yellow-300 border border-white/10'
                   }`}
                 >
                   {tab.label}
                 </button>
               ))}
             </div>
+
+            {/* ==================== TAB 0: คิวรอส่ง 499K ==================== */}
+            {adminTab === 'pending499k' && (
+              <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-yellow-500/25 space-y-5 fade-in">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
+                  <div>
+                    <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+                      ⏳ คิวออเดอร์ 499K รอเติมเงินจัดส่ง
+                    </h3>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      เติมเงินเข้าเว็บ 499K ตามยอดสีทองด้านล่าง แล้วกดปุ่ม <b className="text-yellow-400">🚀 ส่งของ 499K อัตโนมัติ</b> ระบบจะดึงไอดีส่งให้ลูกค้าทันที
+                    </p>
+                  </div>
+                  <button
+                    onClick={loadPending499kOrders}
+                    className="smooth-btn bg-white/5 hover:bg-yellow-500/15 border border-white/10 hover:border-yellow-500/40 text-gray-200 hover:text-yellow-300 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 w-fit"
+                  >
+                    <RefreshCw size={14} /> รีเฟรชคิว
+                  </button>
+                </div>
+
+                {pending499kOrders.length === 0 ? (
+                  <div className="text-center py-12 text-gray-400">
+                    <CheckCircle size={40} className="mx-auto mb-3 text-emerald-400/70" />
+                    <p className="font-bold text-white">ไม่มีออเดอร์ 499K ค้างส่งในขณะนี้</p>
+                    <p className="text-xs text-gray-500 mt-1">เมื่อมีลูกค้าซื้อเกม Steam ตอนเงินใน 499K ไม่พอ รายการจะเด้งขึ้นมาที่นี่พร้อมยอดที่ต้องเติมทันที</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {pending499kOrders.map((ord) => (
+                      <div key={ord._id} className="bg-[#0b0a07] border border-yellow-500/30 rounded-2xl p-4 sm:p-5 space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-md bg-yellow-500/15 text-yellow-400 border border-yellow-500/30">
+                                #{ord.orderCode}
+                              </span>
+                              <h4 className="font-extrabold text-base sm:text-lg text-white">{ord.productName}</h4>
+                            </div>
+                            <p className="text-xs text-gray-400 mt-1">
+                              ลูกค้า: <b className="text-white">{ord.buyerUsername}{ord.buyerTag ? `#${ord.buyerTag}` : ''}</b> • เวลา: {new Date(ord.createdAt).toLocaleString('th-TH')}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="bg-black/50 border border-white/10 rounded-xl p-3">
+                            <p className="text-[11px] text-gray-400">💵 ลูกค้าจ่ายแล้ว</p>
+                            <p className="text-xl font-black text-white font-mono-num mt-0.5">฿{Number(ord.price || 0).toFixed(2)}</p>
+                          </div>
+                          <div className="bg-yellow-500/10 border border-yellow-500/40 rounded-xl p-3">
+                            <p className="text-[11px] text-yellow-300 font-bold">🏦 ยอดที่ต้องเติมเข้า 499K</p>
+                            <p className="text-xl font-black text-yellow-400 font-mono-num mt-0.5">฿{Number(ord.topupNeeded || 0).toFixed(2)}</p>
+                          </div>
+                          <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3">
+                            <p className="text-[11px] text-emerald-300 font-bold">💰 กำไรสุทธิของคุณ</p>
+                            <p className="text-xl font-black text-emerald-400 font-mono-num mt-0.5">+฿{Number(ord.expectedProfit || 0).toFixed(2)}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                          <button
+                            type="button"
+                            disabled={fulfillingOrderId === ord._id}
+                            onClick={() => handleFulfill499k(ord._id, ord.orderCode)}
+                            className="smooth-btn flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-bold text-sm shadow-lg disabled:opacity-50"
+                          >
+                            {fulfillingOrderId === ord._id ? 'กำลังยิงส่งของจาก 499K...' : '🚀 เติมเงิน 499K แล้ว — กดส่งของอัตโนมัติ'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={fulfillingOrderId === ord._id}
+                            onClick={() => handleRefund499k(ord._id, ord.orderCode, ord.price)}
+                            className="smooth-btn py-3 px-4 rounded-xl bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/30 font-bold text-xs sm:text-sm disabled:opacity-50"
+                          >
+                            ↩️ ยกเลิก &amp; คืนเงินลูกค้า
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* ==================== TAB 1: จัดการสินค้า ==================== */}
             {adminTab === 'products' && (
