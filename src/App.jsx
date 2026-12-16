@@ -206,6 +206,24 @@ const RentalTimer = ({ startAt, expiresAt }) => {
 
 const THAI_SHORT_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
+const extractYouTubeId = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const s = rawUrl.trim();
+  if (!s) return null;
+  const patterns = [
+    /(?:youtube\.com\/watch\?.*v=)([a-zA-Z0-9_-]{11})/,
+    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/
+  ];
+  for (const re of patterns) {
+    const m = s.match(re);
+    if (m && m[1]) return m[1];
+  }
+  return null;
+};
+
 const formatLocalDateTimeInput = (d) => {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -381,6 +399,15 @@ export default function SOCIETYxSHOP() {
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [adminCoupons, setAdminCoupons] = useState([]);
   const [lastCreatedPromo, setLastCreatedPromo] = useState(null);
+  const [detailProduct, setDetailProduct] = useState(null);
+  const [detailMediaTab, setDetailMediaTab] = useState('image');
+  const [detailExpandedDesc, setDetailExpandedDesc] = useState(false);
+
+  const openProductDetail = (product) => {
+    setDetailProduct(product);
+    setDetailMediaTab('image');
+    setDetailExpandedDesc(false);
+  };
   const [savedCoupon, setSavedCoupon] = useState(() => {
     try {
       const raw = localStorage.getItem('savedDiscountCoupon');
@@ -804,6 +831,7 @@ useEffect(() => {
       category: 'PUBG PC',
       badge: 'NEW',
       image: '/images/5.jpg',
+      videoUrl: '',
       description: '',
       apiStock: '',
       isPinned: false
@@ -820,6 +848,7 @@ useEffect(() => {
       category: p.category || 'ทั่วไป',
       badge: p.badge || '',
       image: p.image || '',
+      videoUrl: p.videoUrl || '',
       description: p.description || '',
       apiStock: p.is499k ? String(p.apiStock || 0) : '',
       isPinned: Boolean(p.isPinned)
@@ -849,6 +878,7 @@ useEffect(() => {
         category: productForm.category.trim() || 'ทั่วไป',
         badge: productForm.badge.trim(),
         image: productForm.image.trim() || '/images/5.jpg',
+        videoUrl: (productForm.videoUrl || '').trim(),
         description: productForm.description.trim(),
         isPinned: Boolean(productForm.isPinned)
       };
@@ -2217,7 +2247,10 @@ const confirmRentalPurchase = async () => {
                       </div>
 
                       {/* Square Thumbnail + Hover Overlay */}
-                      <div className="relative aspect-square rounded-xl overflow-hidden bg-black/50 mb-3 border border-white/5">
+                      <div
+                        onClick={() => openProductDetail(product)}
+                        className="relative aspect-square rounded-xl overflow-hidden bg-black/50 mb-3 border border-white/5 cursor-pointer"
+                      >
                         <img
                           src={product.image || '/images/5.jpg'}
                           alt={product.name}
@@ -2228,11 +2261,17 @@ const confirmRentalPurchase = async () => {
                             -{disc.discountPercent}%
                           </span>
                         )}
-                        <div className="absolute inset-0 bg-black/65 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-2 p-3">
-                          <span className="text-xs font-black tracking-wider brand-gradient-text font-poppins">SOCIETY×SHOP</span>
+                        {extractYouTubeId(product.videoUrl) && (
+                          <span className="absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded-full bg-black/80 border border-yellow-500/40 text-yellow-300 text-[10px] font-bold flex items-center gap-1 backdrop-blur-sm">
+                            <Video size={10} /> คลิปรีวิว
+                          </span>
+                        )}
+                        <div className="absolute inset-0 bg-black/65 backdrop-blur-[3px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-2.5 p-3">
+                          <span className="text-sm font-black tracking-wider brand-gradient-text font-poppins drop-shadow">SOCIETY×SHOP</span>
                           <button
-                            onClick={() => setCurrentPage('shop')}
-                            className="px-4 py-1.5 rounded-full bg-yellow-500 hover:bg-yellow-400 text-black text-xs font-bold shadow-lg"
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); openProductDetail(product); }}
+                            className="px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/30 text-xs font-bold shadow-[0_4px_18px_rgba(245,197,66,0.35)]"
                           >
                             ดูรายละเอียด →
                           </button>
@@ -2426,7 +2465,10 @@ const confirmRentalPurchase = async () => {
                     const disc = getCardDiscountPreview(product);
                     return (
                       <>
-                        <div className="relative aspect-[16/10] w-full mb-3.5 rounded-xl overflow-hidden bg-black/60 border border-white/5">
+                        <div
+                          onClick={() => openProductDetail(product)}
+                          className="relative aspect-[16/10] w-full mb-3.5 rounded-xl overflow-hidden bg-black/60 border border-white/5 cursor-pointer"
+                        >
                           <img
                             src={product.image || '/images/5.jpg'}
                             alt={product.name}
@@ -2437,7 +2479,22 @@ const confirmRentalPurchase = async () => {
                               ลด -{disc.discountPercent}%
                             </span>
                           )}
+                          {extractYouTubeId(product.videoUrl) && (
+                            <span className="absolute bottom-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-black/80 border border-yellow-500/45 text-yellow-300 text-[10px] font-bold flex items-center gap-1 backdrop-blur-sm">
+                              <Video size={11} /> มีคลิปรีวิว
+                            </span>
+                          )}
                           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b10]/80 via-transparent to-transparent"></div>
+                          <div className="absolute inset-0 bg-black/65 backdrop-blur-[3px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-2.5 p-3 z-20">
+                            <span className="text-sm font-black tracking-wider brand-gradient-text font-poppins drop-shadow">SOCIETY×SHOP</span>
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); openProductDetail(product); }}
+                              className="px-5 py-2 rounded-full bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/30 text-xs font-bold shadow-[0_6px_22px_rgba(245,197,66,0.35)]"
+                            >
+                              ดูรายละเอียด →
+                            </button>
+                          </div>
                         </div>
 
                         {/* Content & Action */}
@@ -4355,7 +4412,31 @@ const confirmRentalPurchase = async () => {
                     )}
 
                     <div>
-                      <label className="text-gray-400 text-xs block mb-1">รายละเอียดสินค้า</label>
+                      <label className="text-gray-400 text-xs block mb-1">🎬 ลิงก์คลิปรีวิว YouTube (ใส่หรือไม่ใส่ก็ได้)</label>
+                      <input
+                        type="text"
+                        value={productForm.videoUrl || ''}
+                        onChange={(e) => setProductForm({ ...productForm, videoUrl: e.target.value })}
+                        placeholder="https://www.youtube.com/watch?v=... หรือ https://youtu.be/..."
+                        className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs outline-none"
+                      />
+                      {extractYouTubeId(productForm.videoUrl) && (
+                        <div className="mt-2 flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/25 p-2 rounded-xl">
+                          <img
+                            src={`https://img.youtube.com/vi/${extractYouTubeId(productForm.videoUrl)}/hqdefault.jpg`}
+                            alt="YouTube preview"
+                            className="w-16 h-10 object-cover rounded-lg border border-white/10 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-bold text-emerald-400">✓ ตรวจพบคลิป YouTube แล้ว</p>
+                            <p className="text-[10px] text-gray-400 truncate">ลูกค้าจะกดสลับดูคลิปรีวิวในหน้ารายละเอียดสินค้าได้ทันที</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="text-gray-400 text-xs block mb-1">รายละเอียดสินค้า (ขึ้นบรรทัดใหม่เพื่อแบ่งเป็นข้อๆ)</label>
                       <textarea
                         rows={3}
                         value={productForm.description}
@@ -4539,6 +4620,261 @@ const confirmRentalPurchase = async () => {
           </div>
         </div>
       )}
+
+      {/* 🎬 หน้าต่างรายละเอียดสินค้า + สลับดูคลิปรีวิว YouTube (Black & Gold Luxury) */}
+      {detailProduct && (() => {
+        const ytId = extractYouTubeId(detailProduct.videoUrl);
+        const disc = getCardDiscountPreview(detailProduct);
+        const origPrice = Number(detailProduct.price || 0);
+        const displayPrice = disc ? disc.finalPrice : origPrice;
+        const rawDesc = String(detailProduct.description || 'สินค้าดิจิทัลพร้อมจัดส่งอัตโนมัติ 24 ชม.').trim();
+        const descLines = rawDesc
+          .split(/\r?\n/)
+          .map((l) => l.replace(/^[•\-*]\s*/, '').trim())
+          .filter(Boolean);
+        const visibleDescLines = detailExpandedDesc ? descLines : descLines.slice(0, 4);
+        const hiddenCount = Math.max(0, descLines.length - 4);
+        const rentalSt = detailProduct.badge === 'ไอดีเช่า' ? rentalStatuses[detailProduct._id] : null;
+        const planLabel = detailProduct.badge === 'ไอดีเช่า'
+          ? 'เช่าออนไลน์ (เลือกจำนวนวัน)'
+          : detailProduct.badge === 'STEAM OFFLINE'
+            ? 'ซื้อขาด (Steam Offline)'
+            : 'ถาวร / แพ็กเกจตามรายการ';
+
+        return (
+          <div
+            onClick={() => setDetailProduct(null)}
+            className="fixed inset-0 bg-black/85 backdrop-blur-md z-[105] flex items-center justify-center p-3 sm:p-5 fade-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#09090d] border border-yellow-500/30 rounded-2xl sm:rounded-3xl max-w-5xl w-full shadow-[0_0_60px_rgba(212,175,55,0.16)] overflow-hidden my-auto max-h-[92vh] flex flex-col"
+            >
+              {/* Top Gold Hairline */}
+              <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-yellow-500/70 to-transparent shrink-0"></div>
+
+              {/* Breadcrumb + Back Header */}
+              <div className="px-4 sm:px-6 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0 bg-black/30">
+                <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-400 truncate">
+                  <span>หน้าหลัก</span>
+                  <span className="text-gray-600">/</span>
+                  <span>หมวดหมู่สินค้า</span>
+                  <span className="text-gray-600">/</span>
+                  <span className="text-gray-300">{detailProduct.category}</span>
+                  <span className="text-gray-600">/</span>
+                  <span className="text-yellow-400 font-bold truncate">{detailProduct.name}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDetailProduct(null)}
+                  className="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-gray-200 hover:text-white text-xs font-bold shrink-0 transition-colors"
+                >
+                  ← ย้อนกลับ
+                </button>
+              </div>
+
+              {/* Main 2-Column Content */}
+              <div className="p-4 sm:p-6 lg:p-7 overflow-y-auto">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* Left: Media Stage + Image/Video Switcher */}
+                  <div className="lg:col-span-6 space-y-3.5">
+                    <div className="relative rounded-2xl overflow-hidden bg-black/70 border border-white/10 aspect-[4/3] flex items-center justify-center">
+                      {detailMediaTab === 'video' && ytId ? (
+                        <div className="relative w-full h-full flex flex-col items-center justify-center p-3 sm:p-4">
+                          <img
+                            src={detailProduct.image || '/images/5.jpg'}
+                            alt=""
+                            className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-30 scale-110 pointer-events-none"
+                          />
+                          <div className="relative z-10 w-full aspect-video rounded-xl overflow-hidden border border-yellow-500/30 shadow-2xl bg-black">
+                            <iframe
+                              src={`https://www.youtube.com/embed/${ytId}?rel=0`}
+                              title={`รีวิว ${detailProduct.name}`}
+                              className="w-full h-full"
+                              frameBorder="0"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                              allowFullScreen
+                            ></iframe>
+                          </div>
+                          <a
+                            href={`https://www.youtube.com/watch?v=${ytId}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="relative z-10 mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-red-600/20 hover:bg-red-600/35 border border-red-500/40 text-red-300 text-xs font-bold transition-colors"
+                          >
+                            <Video size={13} /> เปิดดูเต็มจอใน YouTube ↗
+                          </a>
+                        </div>
+                      ) : (
+                        <>
+                          <img
+                            src={detailProduct.image || '/images/5.jpg'}
+                            alt={detailProduct.name}
+                            className="w-full h-full object-cover"
+                          />
+                          {disc && (
+                            <span className="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-red-600/95 border border-red-300/40 text-white text-xs font-black shadow-lg eng-num">
+                              ลด {disc.discountPercent}%
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    {/* Media Switcher Tabs */}
+                    <div className={`grid gap-3 ${ytId ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                      <button
+                        type="button"
+                        onClick={() => setDetailMediaTab('image')}
+                        className={`flex items-center gap-3 p-2.5 rounded-xl border text-left transition-all ${
+                          detailMediaTab === 'image'
+                            ? 'bg-yellow-500/10 border-yellow-400/80 shadow-[0_0_16px_rgba(245,197,66,0.18)]'
+                            : 'bg-black/45 border-white/10 hover:border-yellow-500/40'
+                        }`}
+                      >
+                        <img
+                          src={detailProduct.image || '/images/5.jpg'}
+                          alt="cover"
+                          className="w-12 h-10 rounded-lg object-cover border border-white/10 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-white truncate">รูปภาพสินค้า</p>
+                          <p className="text-[10px] text-gray-400 truncate">ภาพหน้าปกหลัก</p>
+                        </div>
+                      </button>
+
+                      {ytId && (
+                        <button
+                          type="button"
+                          onClick={() => setDetailMediaTab('video')}
+                          className={`flex items-center gap-3 p-2.5 rounded-xl border text-left transition-all ${
+                            detailMediaTab === 'video'
+                              ? 'bg-yellow-500/10 border-yellow-400/80 shadow-[0_0_16px_rgba(245,197,66,0.18)]'
+                              : 'bg-black/45 border-white/10 hover:border-yellow-500/40'
+                          }`}
+                        >
+                          <img
+                            src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`}
+                            alt="video thumb"
+                            className="w-12 h-10 rounded-lg object-cover border border-white/10 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-yellow-300 truncate flex items-center gap-1">▶ วิดีโอรีวิว</p>
+                            <p className="text-[10px] text-gray-400 truncate">คลิกสลับดูคลิป</p>
+                          </div>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right: Product Info, Plan, Bullets, CTA */}
+                  <div className="lg:col-span-6 bg-[#0d0d13] border border-white/[0.08] rounded-2xl p-5 sm:p-6 space-y-5">
+                    {/* Category / Sold / Stock Header */}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-yellow-400">
+                        {detailProduct.category} • ขายไปแล้ว {detailProduct.soldCount || 0} ชิ้น
+                      </span>
+                      {detailProduct.badge === 'ไอดีเช่า' ? (
+                        rentalSt ? (
+                          <span className={`text-xs font-bold flex items-center gap-1.5 ${rentalSt.isRentedNow ? 'text-red-400' : 'text-emerald-400'}`}>
+                            <span className={`w-2 h-2 rounded-full ${rentalSt.isRentedNow ? 'bg-red-500' : 'bg-emerald-400'}`}></span>
+                            {rentalSt.isRentedNow ? `มีคนเช่าอยู่ (0/${rentalSt.totalAccounts})` : `พร้อมให้เช่า (${rentalSt.availableNowCount}/${rentalSt.totalAccounts})`}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-bold text-yellow-400">• กดสั่งซื้อดูตารางเช่า</span>
+                        )
+                      ) : detailProduct.stock === 'unlimited' ? (
+                        <span className="text-xs font-bold text-emerald-400">• สต็อก ไม่จำกัด</span>
+                      ) : detailProduct.stock > 0 ? (
+                        <span className="text-xs font-bold text-emerald-400">• สต็อก {detailProduct.stock} ชิ้น</span>
+                      ) : (
+                        <span className="text-xs font-bold text-red-400">• สินค้าหมดชั่วคราว</span>
+                      )}
+                    </div>
+
+                    {/* Title & Price */}
+                    <div>
+                      <h2 className="text-2xl sm:text-3xl font-black text-white leading-tight">{detailProduct.name}</h2>
+                      <div className="flex items-baseline gap-3 mt-2.5 flex-wrap">
+                        <span className="text-3xl font-black text-yellow-400 font-mono-num">
+                          ฿{displayPrice.toFixed(2)}
+                        </span>
+                        {disc && (
+                          <span className="text-base text-gray-500 line-through font-mono-num">
+                            ฿{origPrice.toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Plan Box */}
+                    <div>
+                      <p className="text-xs font-bold text-gray-400 mb-2">แพลน</p>
+                      <div className="inline-flex items-center justify-between gap-6 min-w-[200px] bg-yellow-500/[0.08] border border-yellow-500/50 rounded-xl px-4 py-3">
+                        <div>
+                          <p className="text-xs font-bold text-white">{planLabel}</p>
+                          <p className="text-sm font-black text-yellow-400 font-mono-num mt-0.5">฿{displayPrice.toFixed(2)}</p>
+                        </div>
+                        <span className="w-5 h-5 rounded-full bg-yellow-500 text-black flex items-center justify-center text-xs font-black shrink-0">✓</span>
+                      </div>
+                    </div>
+
+                    {/* Description Bullets */}
+                    <div className="pt-2 border-t border-white/[0.08]">
+                      <div className="flex items-center justify-between mb-2.5">
+                        <h4 className="text-sm font-bold text-white">รายละเอียดสินค้า</h4>
+                        <span className="text-[11px] text-gray-400">ทั้งหมด ({descLines.length} ข้อ)</span>
+                      </div>
+                      <ul className="space-y-2">
+                        {visibleDescLines.map((line, i) => (
+                          <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-gray-300 leading-relaxed">
+                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 mt-2 shrink-0"></span>
+                            <span>{line}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      {hiddenCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setDetailExpandedDesc(!detailExpandedDesc)}
+                          className="w-full mt-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-bold text-gray-300 transition-colors"
+                        >
+                          {detailExpandedDesc ? 'ย่อรายละเอียด ▲' : `ดูรายละเอียดเพิ่มเติม (เหลือ ${hiddenCount} ข้อ) ∨`}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Buy CTA */}
+                    <button
+                      type="button"
+                      disabled={detailProduct.stock === 0}
+                      onClick={() => {
+                        const chosen = detailProduct;
+                        setDetailProduct(null);
+                        handleBuy(chosen);
+                      }}
+                      className={`smooth-btn w-full py-3.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all ${
+                        detailProduct.stock === 0
+                          ? 'bg-white/5 text-gray-500 border border-white/10 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 shadow-[0_8px_28px_rgba(212,175,55,0.32)]'
+                      }`}
+                    >
+                      <ShoppingBag size={18} />
+                      <span>
+                        {detailProduct.stock === 0
+                          ? 'สินค้าหมดชั่วคราว'
+                          : detailProduct.badge === 'ไอดีเช่า'
+                            ? 'ดูตารางเช่า & เช่าไอดีนี้'
+                            : `สั่งซื้อสินค้า • ฿${displayPrice.toFixed(2)}`}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {showBuyModal && (() => {
         const isSteamExcluded = Boolean(
