@@ -400,6 +400,21 @@ export default function SOCIETYxSHOP() {
   const [adminCoupons, setAdminCoupons] = useState([]);
   const [pending499kOrders, setPending499kOrders] = useState([]);
   const [fulfillingOrderId, setFulfillingOrderId] = useState(null);
+  const [adminAllOrders, setAdminAllOrders] = useState([]);
+  const [adminAllRefills, setAdminAllRefills] = useState([]);
+  const [adminHistoryType, setAdminHistoryType] = useState('orders');
+  const [adminHistorySearch, setAdminHistorySearch] = useState('');
+  const [sitePopup, setSitePopup] = useState(null);
+  const [showSitePopup, setShowSitePopup] = useState(false);
+  const [popupForm, setPopupForm] = useState({
+    enabled: false,
+    title: '',
+    message: '',
+    imageUrl: '',
+    couponCode: '',
+    ctaText: 'ไปหน้าร้านค้า',
+    ctaPage: 'shop'
+  });
   const [lastCreatedPromo, setLastCreatedPromo] = useState(null);
   const [detailProduct, setDetailProduct] = useState(null);
   const [detailMediaTab, setDetailMediaTab] = useState('image');
@@ -540,6 +555,7 @@ useEffect(() => {
     loadRecentOrders();
     loadDiscordWidget();
     loadRentalStatuses();
+    loadSitePopup();
 
     const handleDiscordCallback = async () => {
       const hash = window.location.hash || '';
@@ -764,6 +780,51 @@ useEffect(() => {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) setPending499kOrders(data);
+      }
+    } catch (err) {}
+  };
+
+  const loadSitePopup = async () => {
+    try {
+      const res = await fetch(`${API_URL}/popup`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data) {
+          setSitePopup(data);
+          setPopupForm({
+            enabled: Boolean(data.enabled),
+            title: data.title || '',
+            message: data.message || '',
+            imageUrl: data.imageUrl || '',
+            couponCode: data.couponCode || '',
+            ctaText: data.ctaText || 'ไปหน้าร้านค้า',
+            ctaPage: data.ctaPage || 'shop'
+          });
+          const todayKey = new Date().toISOString().slice(0, 10);
+          let dismissedDate = '';
+          try { dismissedDate = localStorage.getItem('dismissedPopupDate') || ''; } catch (e) {}
+          if (data.enabled && (data.title || data.message || data.imageUrl) && dismissedDate !== todayKey) {
+            setShowSitePopup(true);
+          }
+        }
+      }
+    } catch (err) {}
+  };
+
+  const loadAdminHistory = async () => {
+    const token = localStorage.getItem('token');
+    try {
+      const [resOrd, resRef] = await Promise.all([
+        fetch(`${API_URL}/admin/all-orders`, { headers: { 'Authorization': `Bearer ${token}` } }),
+        fetch(`${API_URL}/admin/all-refills`, { headers: { 'Authorization': `Bearer ${token}` } })
+      ]);
+      if (resOrd.ok) {
+        const oData = await resOrd.json();
+        if (Array.isArray(oData)) setAdminAllOrders(oData);
+      }
+      if (resRef.ok) {
+        const rData = await resRef.json();
+        if (Array.isArray(rData)) setAdminAllRefills(rData);
       }
     } catch (err) {}
   };
@@ -1111,6 +1172,7 @@ useEffect(() => {
 
       loadAdminCoupons();
       loadPending499kOrders();
+      loadAdminHistory();
     } catch (err) {}
   };
 
@@ -3872,9 +3934,10 @@ const confirmRentalPurchase = async () => {
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
               {[
                 { id: 'pending499k', label: `⏳ คิวรอส่ง 499K (${pending499kOrders.length})` },
+                { id: 'history', label: `📊 ประวัติออเดอร์ & เติมเงิน` },
                 { id: 'products', label: `📦 จัดการสินค้า (${products.length})` },
                 { id: 'users', label: `👥 ผู้ใช้งาน (${adminUsers.length})` },
-                { id: 'marketing', label: '🎁 โค้ดเติมเงิน & ประกาศ' },
+                { id: 'marketing', label: '🎁 โค้ด & Popup ประกาศ' },
                 { id: 'keys', label: '🔑 เติมคีย์สินค้า' }
               ].map((tab) => (
                 <button
@@ -3882,6 +3945,7 @@ const confirmRentalPurchase = async () => {
                   onClick={() => {
                     setAdminTab(tab.id);
                     if (tab.id === 'pending499k') loadPending499kOrders();
+                    if (tab.id === 'history') loadAdminHistory();
                   }}
                   className={`smooth-btn px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
                     adminTab === tab.id
@@ -3979,6 +4043,169 @@ const confirmRentalPurchase = async () => {
                 )}
               </div>
             )}
+
+            {/* ==================== TAB 0.5: ประวัติออเดอร์ & เติมเงินทั้งร้าน ==================== */}
+            {adminTab === 'history' && (() => {
+              const q = adminHistorySearch.trim().toLowerCase();
+              const filteredOrders = adminAllOrders.filter((o) =>
+                !q ||
+                String(o.orderCode || '').toLowerCase().includes(q) ||
+                String(o.productName || '').toLowerCase().includes(q) ||
+                String(o.buyerUsername || '').toLowerCase().includes(q)
+              );
+              const filteredRefills = adminAllRefills.filter((r) =>
+                !q ||
+                String(r.username || '').toLowerCase().includes(q) ||
+                String(r.amount || '').includes(q) ||
+                String(r.status || '').toLowerCase().includes(q)
+              );
+
+              return (
+                <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10 space-y-5 fade-in">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAdminHistoryType('orders')}
+                        className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all ${
+                          adminHistoryType === 'orders'
+                            ? 'bg-yellow-500/20 border-yellow-500/60 text-yellow-300'
+                            : 'bg-black/40 border-white/10 text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        🛒 รายการสั่งซื้อทั้งหมด ({adminAllOrders.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAdminHistoryType('refills')}
+                        className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all ${
+                          adminHistoryType === 'refills'
+                            ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300'
+                            : 'bg-black/40 border-white/10 text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        💰 รายการเติมเงินทั้งหมด ({adminAllRefills.length})
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1 sm:w-64">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={14} />
+                        <input
+                          type="text"
+                          value={adminHistorySearch}
+                          onChange={(e) => setAdminHistorySearch(e.target.value)}
+                          placeholder="ค้นหาชื่อผู้ใช้ / #SOC-... / สินค้า..."
+                          className="w-full pl-9 pr-3 py-2 bg-[#0b0a07] border border-white/10 focus:border-yellow-500/50 rounded-xl text-xs text-white outline-none"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={loadAdminHistory}
+                        className="smooth-btn bg-white/5 hover:bg-yellow-500/15 border border-white/10 text-gray-300 hover:text-yellow-300 p-2 rounded-xl"
+                        title="รีเฟรชประวัติ"
+                      >
+                        <RefreshCw size={15} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {adminHistoryType === 'orders' ? (
+                    <div className="overflow-x-auto custom-scrollbar">
+                      <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                          <tr className="border-b border-white/10 text-gray-400 text-[11px] uppercase">
+                            <th className="py-3 px-2.5">รหัสออเดอร์</th>
+                            <th className="py-3 px-2.5">ลูกค้า</th>
+                            <th className="py-3 px-2.5">สินค้า</th>
+                            <th className="py-3 px-2.5 text-right">ราคา</th>
+                            <th className="py-3 px-2.5 text-center">สถานะ</th>
+                            <th className="py-3 px-2.5 text-right">เวลา</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.06]">
+                          {filteredOrders.map((o) => (
+                            <tr key={o._id} className="hover:bg-white/[0.02]">
+                              <td className="py-3 px-2.5 font-mono text-yellow-400 font-bold whitespace-nowrap">
+                                #{o.orderCode || String(o._id).slice(-6)}
+                              </td>
+                              <td className="py-3 px-2.5 text-white font-semibold whitespace-nowrap">
+                                {o.buyerUsername}{o.buyerTag ? <span className="text-gray-500">#{o.buyerTag}</span> : ''}
+                              </td>
+                              <td className="py-3 px-2.5 text-gray-200 max-w-[240px] truncate" title={o.productName}>
+                                {o.productName}
+                              </td>
+                              <td className="py-3 px-2.5 text-right font-mono-num font-black text-yellow-400 whitespace-nowrap">
+                                ฿{Number(o.price || 0).toLocaleString()}
+                              </td>
+                              <td className="py-3 px-2.5 text-center whitespace-nowrap">
+                                {o.status === 'pending_499k' ? (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">⏳ รอส่ง 499K</span>
+                                ) : o.status === 'refunded' ? (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-500/30">↩️ คืนเงินแล้ว</span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">✓ สำเร็จ</span>
+                                )}
+                              </td>
+                              <td className="py-3 px-2.5 text-right text-gray-400 text-[11px] whitespace-nowrap eng-num">
+                                {new Date(o.createdAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                              </td>
+                            </tr>
+                          ))}
+                          {filteredOrders.length === 0 && (
+                            <tr>
+                              <td colSpan={6} className="py-8 text-center text-gray-500 text-xs">ไม่พบรายการสั่งซื้อ</td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto custom-scrollbar">
+                      <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                          <tr className="border-b border-white/10 text-gray-400 text-[11px] uppercase">
+                            <th className="py-3 px-2.5">ลูกค้า</th>
+                            <th className="py-3 px-2.5 text-right">ยอดเติม</th>
+                            <th className="py-3 px-2.5 text-center">สถานะ</th>
+                            <th className="py-3 px-2.5 text-right">เวลา</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.06]">
+                          {filteredRefills.map((r) => (
+                            <tr key={r._id} className="hover:bg-white/[0.02]">
+                              <td className="py-3 px-2.5 text-white font-semibold">
+                                {r.username}{r.tag ? <span className="text-gray-500">#{r.tag}</span> : ''}
+                              </td>
+                              <td className="py-3 px-2.5 text-right font-mono-num font-black text-emerald-400">
+                                +฿{Number(r.amount || 0).toFixed(2)}
+                              </td>
+                              <td className="py-3 px-2.5 text-center">
+                                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                                  r.status === 'verified'
+                                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                                    : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                }`}>
+                                  {r.status === 'verified' ? '✓ ผ่านแล้ว' : r.status}
+                                </span>
+                              </td>
+                              <td className="py-3 px-2.5 text-right text-gray-400 text-[11px] eng-num">
+                                {new Date(r.date).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                              </td>
+                            </tr>
+                          ))}
+                          {filteredRefills.length === 0 && (
+                            <tr>
+                              <td colSpan={4} className="py-8 text-center text-gray-500 text-xs">ไม่พบรายการเติมเงิน</td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* ==================== TAB 1: จัดการสินค้า ==================== */}
             {adminTab === 'products' && (
@@ -4490,6 +4717,136 @@ const confirmRentalPurchase = async () => {
                     </div>
                   </div>
                 </div>
+
+                {/* Bottom Full-Width: 📣 จัดการ Popup โปรโมชันเด้งตอนเข้าเว็บ */}
+                <div className="lg:col-span-2 glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-yellow-500/20">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                      <h3 className="text-lg font-bold text-white flex items-center gap-2">📣 จัดการ Popup โปรโมชันหน้าแรก</h3>
+                      <p className="text-xs text-gray-400 mt-0.5">ตั้งค่าแบนเนอร์/ข้อความประกาศให้เด้งตอนลูกค้าเข้าเว็บ (แสดงวันละ 1 ครั้งต่อคน)</p>
+                    </div>
+                    <label className="inline-flex items-center gap-2.5 bg-[#0b0a07] border border-white/10 px-3.5 py-2 rounded-xl cursor-pointer w-fit">
+                      <input
+                        type="checkbox"
+                        checked={popupForm.enabled}
+                        onChange={(e) => setPopupForm({ ...popupForm, enabled: e.target.checked })}
+                        className="w-4 h-4 accent-yellow-500"
+                      />
+                      <span className={`text-xs font-bold ${popupForm.enabled ? 'text-emerald-400' : 'text-gray-400'}`}>
+                        {popupForm.enabled ? '🟢 เปิดแสดง Popup อยู่' : '⚪ ปิดการใช้งาน'}
+                      </span>
+                    </label>
+                  </div>
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      try {
+                        const res = await fetch(`${API_URL}/admin/popup`, {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`
+                          },
+                          body: JSON.stringify(popupForm)
+                        });
+                        const data = await res.json();
+                        if (res.ok && data.success) {
+                          setSitePopup(data.popup);
+                          showNotification(`✓ ${data.message}`, 'success');
+                        } else {
+                          showNotification(data.message || 'บันทึก Popup ไม่สำเร็จ', 'error');
+                        }
+                      } catch (err) {
+                        showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+                      }
+                    }}
+                    className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
+                  >
+                    <div>
+                      <label className="text-xs text-gray-400 block mb-1">หัวข้อ Popup</label>
+                      <input
+                        type="text"
+                        value={popupForm.title}
+                        onChange={(e) => setPopupForm({ ...popupForm, title: e.target.value })}
+                        placeholder="เช่น 🎉 โปรพิเศษวันนี้ ลดทันที 20%!"
+                        className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-400 block mb-1">โค้ดส่วนลดที่อยากโชว์ให้กด Copy (ใส่หรือไม่ใส่ก็ได้)</label>
+                      <input
+                        type="text"
+                        value={popupForm.couponCode}
+                        onChange={(e) => setPopupForm({ ...popupForm, couponCode: e.target.value.toUpperCase() })}
+                        placeholder="เช่น SOC20"
+                        className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white uppercase font-mono text-sm outline-none focus:border-yellow-500"
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="text-xs text-gray-400 block mb-1">ข้อความรายละเอียดใน Popup</label>
+                      <textarea
+                        rows={2}
+                        value={popupForm.message}
+                        onChange={(e) => setPopupForm({ ...popupForm, message: e.target.value })}
+                        placeholder="รายละเอียดโปรโมชัน หรือประกาศสำคัญ..."
+                        className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
+                      ></textarea>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-400 block mb-1">ลิงก์รูปภาพแบนเนอร์ใน Popup (ใส่หรือไม่ใส่ก็ได้)</label>
+                      <input
+                        type="text"
+                        value={popupForm.imageUrl}
+                        onChange={(e) => setPopupForm({ ...popupForm, imageUrl: e.target.value })}
+                        placeholder="/og-banner.jpg หรือ https://..."
+                        className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-xs font-mono outline-none focus:border-yellow-500"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-xs text-gray-400 block mb-1">ข้อความบนปุ่ม</label>
+                        <input
+                          type="text"
+                          value={popupForm.ctaText}
+                          onChange={(e) => setPopupForm({ ...popupForm, ctaText: e.target.value })}
+                          placeholder="ไปหน้าร้านค้า"
+                          className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-400 block mb-1">กดปุ่มแล้วไปหน้า</label>
+                        <select
+                          value={popupForm.ctaPage}
+                          onChange={(e) => setPopupForm({ ...popupForm, ctaPage: e.target.value })}
+                          className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
+                        >
+                          <option value="shop">หน้าร้านค้า</option>
+                          <option value="refill">หน้าเติมเงิน / ใส่โค้ด</option>
+                          <option value="landing">หน้าแรก</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="md:col-span-2 flex flex-wrap gap-3 pt-1">
+                      <button
+                        type="submit"
+                        className="smooth-btn flex-1 py-3 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 font-bold text-sm rounded-xl shadow-lg"
+                      >
+                        💾 บันทึกการตั้งค่า Popup
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSitePopup(popupForm);
+                          setShowSitePopup(true);
+                        }}
+                        className="smooth-btn px-5 py-3 bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 font-bold text-sm rounded-xl"
+                      >
+                        👁️ ทดสอบดู Popup
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
             )}
 
@@ -4839,6 +5196,91 @@ const confirmRentalPurchase = async () => {
             {hotsalePool.map((_, i) => (
               <span key={i} className={`h-1 rounded-full transition-all ${(hotsaleIdx % hotsalePool.length) === i ? 'w-4 bg-yellow-400' : 'w-1.5 bg-white/20'}`}></span>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* 📣 Popup โปรโมชันหน้าแรก (ตั้งค่าจากหลังบ้าน) */}
+      {showSitePopup && sitePopup && (
+        <div
+          onClick={() => setShowSitePopup(false)}
+          className="fixed inset-0 bg-black/80 backdrop-blur-md z-[120] flex items-center justify-center p-4 fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#0a0a0f] border border-yellow-500/40 rounded-2xl sm:rounded-3xl max-w-md w-full overflow-hidden shadow-[0_0_60px_rgba(245,197,66,0.22)] relative"
+          >
+            <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-yellow-400 to-transparent"></div>
+            <button
+              type="button"
+              onClick={() => setShowSitePopup(false)}
+              className="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-black/70 hover:bg-white/15 border border-white/15 text-gray-300 hover:text-white flex items-center justify-center"
+            >
+              <X size={16} />
+            </button>
+
+            {sitePopup.imageUrl && (
+              <div className="w-full max-h-56 overflow-hidden bg-black/60 border-b border-white/10">
+                <img src={sitePopup.imageUrl} alt={sitePopup.title || 'Promo'} className="w-full h-full object-cover" />
+              </div>
+            )}
+
+            <div className="p-5 sm:p-6 text-center space-y-4">
+              {sitePopup.title && (
+                <h3 className="text-xl sm:text-2xl font-black text-yellow-400 leading-snug">{sitePopup.title}</h3>
+              )}
+              {sitePopup.message && (
+                <p className="text-xs sm:text-sm text-gray-300 leading-relaxed whitespace-pre-line">{sitePopup.message}</p>
+              )}
+
+              {sitePopup.couponCode && (
+                <div className="bg-yellow-500/10 border border-yellow-500/35 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                  <div className="text-left">
+                    <span className="text-[10px] uppercase tracking-wider text-yellow-300/80 block">รหัสโค้ดพิเศษ</span>
+                    <span className="font-mono font-black text-lg text-yellow-400">{sitePopup.couponCode}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(sitePopup.couponCode);
+                      showNotification(`✓ คัดลอกโค้ด ${sitePopup.couponCode} แล้ว!`, 'success');
+                    }}
+                    className="smooth-btn px-4 py-2 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/50 text-yellow-200 text-xs font-bold shrink-0"
+                  >
+                    คัดลอกโค้ด
+                  </button>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSitePopup(false);
+                    if (sitePopup.ctaPage === 'refill' && !isGuest) {
+                      setCurrentPage('refill');
+                      loadRefillHistory();
+                    } else if (sitePopup.ctaPage) {
+                      setCurrentPage(sitePopup.ctaPage);
+                    }
+                  }}
+                  className="smooth-btn w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-bold text-sm shadow-lg"
+                >
+                  {sitePopup.ctaText || 'ไปหน้าร้านค้า'} →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const todayKey = new Date().toISOString().slice(0, 10);
+                    try { localStorage.setItem('dismissedPopupDate', todayKey); } catch (e) {}
+                    setShowSitePopup(false);
+                  }}
+                  className="text-[11px] text-gray-500 hover:text-gray-300 py-1.5 transition-colors"
+                >
+                  ไม่ต้องแสดงอีกในวันนี้
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
