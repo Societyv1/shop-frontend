@@ -2380,8 +2380,12 @@ const confirmRentalPurchase = async () => {
                           <span className="inline-flex items-center gap-1 text-emerald-400">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> พร้อมขาย
                           </span>
-                          <span>|</span>
-                          <span>คลัง: {product.stock === 'unlimited' ? 'ไม่จำกัด' : product.stock}</span>
+                          {!(product.is499k || product.category === 'Steam Offline' || product.badge === 'STEAM OFFLINE') && (
+                            <>
+                              <span>|</span>
+                              <span>คลัง: {product.stock === 'unlimited' ? 'ไม่จำกัด' : product.stock}</span>
+                            </>
+                          )}
                           <span>|</span>
                           <span>ขายแล้ว {product.soldCount || 0}</span>
                         </div>
@@ -2645,7 +2649,10 @@ const confirmRentalPurchase = async () => {
                           </span>
                         ) : product.stock > 0 ? (
                           <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> พร้อมขาย • คงเหลือ {product.stock} ชิ้น
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            {(product.is499k || product.category === 'Steam Offline' || product.badge === 'STEAM OFFLINE')
+                              ? 'พร้อมขาย'
+                              : `พร้อมขาย • คงเหลือ ${product.stock} ชิ้น`}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-red-400 font-medium">
@@ -5001,7 +5008,11 @@ const confirmRentalPurchase = async () => {
                       ) : detailProduct.stock === 'unlimited' ? (
                         <span className="text-xs font-bold text-emerald-400">• สต็อก ไม่จำกัด</span>
                       ) : detailProduct.stock > 0 ? (
-                        <span className="text-xs font-bold text-emerald-400">• สต็อก {detailProduct.stock} ชิ้น</span>
+                        <span className="text-xs font-bold text-emerald-400">
+                          {(detailProduct.is499k || detailProduct.category === 'Steam Offline' || detailProduct.badge === 'STEAM OFFLINE')
+                            ? '• พร้อมขาย'
+                            : `• สต็อก ${detailProduct.stock} ชิ้น`}
+                        </span>
                       ) : (
                         <span className="text-xs font-bold text-red-400">• สินค้าหมดชั่วคราว</span>
                       )}
