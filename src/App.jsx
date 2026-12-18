@@ -4,7 +4,8 @@ import {
   AlertCircle, CheckCircle, Clock, Key, Download, ArrowRight, 
   MessageSquare, Video, Smartphone, ShieldCheck, PlusCircle,
   Search, Plus, Minus, RefreshCw, Trash2, Edit,
-  Home, Sparkles, Flame, X, Menu
+  Home, Sparkles, Flame, X, Menu,
+  Calendar, Gift, Coins, Award, Lock
 } from 'lucide-react';
 import { io } from 'socket.io-client'; 
 
@@ -3757,17 +3758,24 @@ const confirmRentalPurchase = async () => {
                         <div className="bg-gradient-to-br from-[#131008] via-[#0c0c11] to-black/70 border border-yellow-500/30 rounded-2xl p-4 space-y-3">
                           <div className="flex items-center justify-between gap-2">
                             <div>
-                              <p className="text-xs font-extrabold text-yellow-400 tracking-wide">📅 เช็กอินรายวัน (LOGIN REWARDS)</p>
+                              <p className="text-xs font-extrabold text-yellow-400 tracking-wide flex items-center gap-1.5">
+                                <Calendar size={14} className="text-yellow-400 shrink-0" />
+                                <span>เช็กอินรายวัน (LOGIN REWARDS)</span>
+                              </p>
                               <p className="text-[11px] text-gray-400 mt-0.5">
                                 รับสะสมแล้ว <b className="text-white eng-num">{daysDone}/7</b> วัน • รอบที่ <b className="text-yellow-300 eng-num">{cycleNum}</b>
                               </p>
                             </div>
-                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 ${
                               checkedToday
                                 ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
                                 : 'bg-yellow-500/15 text-yellow-300 border-yellow-500/40 animate-pulse'
                             }`}>
-                              {checkedToday ? '✓ เช็กอินวันนี้แล้ว' : '🔔 รอเช็กอินวันนี้'}
+                              {checkedToday ? (
+                                <><CheckCircle size={11} /> เช็กอินวันนี้แล้ว</>
+                              ) : (
+                                <><Sparkles size={11} /> รอเช็กอินวันนี้</>
+                              )}
                             </span>
                           </div>
 
@@ -3803,9 +3811,10 @@ const confirmRentalPurchase = async () => {
                               loadCheckInStatus(false);
                               setShowCheckInModal(true);
                             }}
-                            className="smooth-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-bold text-xs shadow-md"
+                            className="smooth-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-bold text-xs shadow-md flex items-center justify-center gap-1.5"
                           >
-                            {checkedToday ? 'ดูตารางเช็กอิน 7 วัน' : '📅 เช็กอินรับเครดิตวันนี้เลย!'}
+                            <Calendar size={14} />
+                            <span>{checkedToday ? 'ดูตารางเช็กอิน 7 วัน' : 'เช็กอินรับเครดิตวันนี้เลย'}</span>
                           </button>
                         </div>
                       );
@@ -5370,13 +5379,16 @@ const confirmRentalPurchase = async () => {
 
               {/* Header */}
               <div className="px-5 sm:px-6 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3 bg-gradient-to-r from-yellow-500/[0.07] via-transparent to-amber-600/[0.05]">
-                <div>
-                  <h3 className="text-lg sm:text-xl font-black text-white tracking-wide flex items-center gap-2">
-                    <span className="text-yellow-400">📅</span> LOGIN REWARDS
-                  </h3>
-                  <p className="text-[11px] sm:text-xs text-gray-400 mt-0.5">
-                    เช็กอินสะสมวัน (ไม่ต้องต่อเนื่อง) • รับเครดิตฟรีรวม <b className="text-yellow-400">฿10</b> ทุกๆ 7 วัน
-                  </p>
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-yellow-500/15 border border-yellow-500/35 flex items-center justify-center text-yellow-400 shrink-0">
+                    <Calendar size={18} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg sm:text-xl font-black text-white tracking-wide">LOGIN REWARDS</h3>
+                    <p className="text-[11px] sm:text-xs text-gray-400 mt-0.5">
+                      เช็กอินสะสมวัน (ไม่ต้องต่อเนื่อง) • รับเครดิตฟรีรวม <b className="text-yellow-400">฿10</b> ทุกๆ 7 วัน
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -5393,8 +5405,8 @@ const confirmRentalPurchase = async () => {
                 <div className="bg-black/50 border border-yellow-500/20 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-yellow-400/25 via-amber-500/15 to-black border border-yellow-400/45 flex items-center justify-center text-xl shadow-[0_0_20px_rgba(245,197,66,0.2)]">
-                        👑
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-yellow-400/20 via-amber-500/10 to-black border border-yellow-400/45 flex items-center justify-center text-yellow-400 shadow-[0_0_20px_rgba(245,197,66,0.2)]">
+                        <Award size={22} />
                       </div>
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-widest text-yellow-400">SOCIETY×SHOP MEMBER</span>
@@ -5446,9 +5458,27 @@ const confirmRentalPurchase = async () => {
                           วันที่ {item.day}
                         </div>
 
-                        <div className="py-1">
-                          <div className="text-2xl mb-1">
-                            {isClaimed ? '✅' : (item.day === 7 ? '🎁' : hasCredit ? '🪙' : '📅')}
+                        <div className="py-1.5 flex flex-col items-center">
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-2 border ${
+                            isClaimed
+                              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
+                              : item.day === 7
+                                ? 'bg-yellow-500/15 border-yellow-400/45 text-yellow-400'
+                                : hasCredit
+                                  ? 'bg-amber-500/15 border-amber-500/35 text-yellow-400'
+                                  : isTodayTarget
+                                    ? 'bg-yellow-500/15 border-yellow-400/40 text-yellow-300'
+                                    : 'bg-white/[0.04] border-white/10 text-gray-400'
+                          }`}>
+                            {isClaimed ? (
+                              <CheckCircle size={20} />
+                            ) : item.day === 7 ? (
+                              <Gift size={20} />
+                            ) : hasCredit ? (
+                              <Coins size={20} />
+                            ) : (
+                              <Calendar size={18} />
+                            )}
                           </div>
                           <div className={`text-xs sm:text-sm font-black ${
                             hasCredit ? 'text-yellow-400' : 'text-gray-200'
@@ -5476,26 +5506,29 @@ const confirmRentalPurchase = async () => {
                   <button
                     type="button"
                     onClick={handleClaimCheckIn}
-                    className="smooth-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-black text-sm sm:text-base shadow-[0_8px_28px_rgba(217,119,6,0.35)]"
+                    className="smooth-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-black text-sm sm:text-base shadow-[0_8px_28px_rgba(217,119,6,0.35)] flex items-center justify-center gap-2"
                   >
-                    🔐 สมัครสมาชิก / เข้าสู่ระบบเพื่อรับเครดิตฟรี
+                    <Lock size={17} />
+                    <span>สมัครสมาชิก / เข้าสู่ระบบเพื่อรับเครดิตฟรี</span>
                   </button>
                 ) : checkedToday ? (
                   <button
                     type="button"
                     disabled
-                    className="w-full py-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold text-sm cursor-not-allowed"
+                    className="w-full py-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-2"
                   >
-                    ✓ เช็กอินวันนี้เรียบร้อยแล้ว • กลับมาเช็กอินใหม่พรุ่งนี้ (เวลาไทย)
+                    <CheckCircle size={16} />
+                    <span>เช็กอินวันนี้เรียบร้อยแล้ว • กลับมาเช็กอินใหม่พรุ่งนี้ (เวลาไทย)</span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     disabled={claimingCheckIn}
                     onClick={handleClaimCheckIn}
-                    className="smooth-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-black text-sm sm:text-base shadow-[0_8px_28px_rgba(217,119,6,0.35)] disabled:opacity-50"
+                    className="smooth-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-black text-sm sm:text-base shadow-[0_8px_28px_rgba(217,119,6,0.35)] disabled:opacity-50 flex items-center justify-center gap-2"
                   >
-                    {claimingCheckIn ? 'กำลังเช็กอิน...' : `📅 เช็กอินวันนี้ (วันที่ ${nextDay}/7)`}
+                    <Calendar size={17} />
+                    <span>{claimingCheckIn ? 'กำลังเช็กอิน...' : `เช็กอินวันนี้ (วันที่ ${nextDay}/7)`}</span>
                   </button>
                 )}
 
