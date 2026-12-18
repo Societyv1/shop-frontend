@@ -205,6 +205,15 @@ const RentalTimer = ({ startAt, expiresAt }) => {
 };
 
 const THAI_SHORT_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const DEFAULT_CHECKIN_REWARDS = [
+  { day: 1, reward: 2, label: '2 เครดิต' },
+  { day: 2, reward: 0, label: 'สะสมวัน' },
+  { day: 3, reward: 0, label: 'สะสมวัน' },
+  { day: 4, reward: 3, label: '3 เครดิต' },
+  { day: 5, reward: 0, label: 'สะสมวัน' },
+  { day: 6, reward: 0, label: 'สะสมวัน' },
+  { day: 7, reward: 5, label: '5 เครดิต' }
+];
 
 const extractYouTubeId = (rawUrl) => {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
@@ -406,6 +415,9 @@ export default function SOCIETYxSHOP() {
   const [adminHistorySearch, setAdminHistorySearch] = useState('');
   const [sitePopup, setSitePopup] = useState(null);
   const [showSitePopup, setShowSitePopup] = useState(false);
+  const [checkInStatus, setCheckInStatus] = useState(null);
+  const [showCheckInModal, setShowCheckInModal] = useState(false);
+  const [claimingCheckIn, setClaimingCheckIn] = useState(false);
   const [popupForm, setPopupForm] = useState({
     enabled: false,
     title: '',
@@ -578,6 +590,7 @@ useEffect(() => {
           setIsGuest(false);
           setCurrentPage('landing');
           showNotification(`เข้าสู่ระบบด้วย Discord สำเร็จ! ยินดีต้อนรับ ${data.user.username}`, 'success');
+          loadCheckInStatus(true);
           return true;
         }
         showNotification(data.message || 'เข้าสู่ระบบด้วย Discord ไม่สำเร็จ', 'error');
@@ -937,6 +950,62 @@ useEffect(() => {
     return { origPrice, finalPrice, discountAmount, discountPercent, code: savedCoupon.code, expiresAt: savedCoupon.expiresAt };
   };
 
+  const loadCheckInStatus = async (autoOpen = false) => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_URL}/checkin/status`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCheckInStatus(data);
+        if (autoOpen && !data.checkedInToday) {
+          let dismissed = false;
+          try { dismissed = sessionStorage.getItem('dismissedCheckInModal') === '1'; } catch (e) {}
+          if (!dismissed) {
+            setShowCheckInModal(true);
+          }
+        }
+      }
+    } catch (err) {}
+  };
+
+  const handleClaimCheckIn = async () => {
+    if (isGuest || !user) {
+      setShowCheckInModal(false);
+      setIsGuest(false);
+      setAuthMode('signup');
+      setCurrentPage('auth');
+      return;
+    }
+    setClaimingCheckIn(true);
+    try {
+      const res = await fetch(`${API_URL}/checkin/claim`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setUser((prev) => (prev ? { ...prev, balance: data.newBalance } : prev));
+        setCheckInStatus({
+          checkInDays: data.checkInDays,
+          checkInCycle: data.checkInCycle,
+          totalCheckIns: data.totalCheckIns,
+          checkedInToday: true,
+          nextDay: data.nextDay,
+          rewards: data.rewards || DEFAULT_CHECKIN_REWARDS
+        });
+        showNotification(data.message || '✓ เช็กอินสำเร็จ!', 'success');
+      } else {
+        showNotification(data.message || 'เช็กอินไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      showNotification('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่', 'error');
+    }
+    setClaimingCheckIn(false);
+  };
+
   const checkAuth = async () => {
     const token = localStorage.getItem('token');
     if (token) {
@@ -948,10 +1017,17 @@ useEffect(() => {
           const userData = await res.json();
           setUser(userData);
           setIsGuest(false);
-          setCurrentPage('landing'); 
+          setCurrentPage('landing');
+          loadCheckInStatus(true);
         }
       } catch (err) {
         console.log('Auth check failed');
+      }
+    } else {
+      let dismissed = false;
+      try { dismissed = sessionStorage.getItem('dismissedCheckInModal') === '1'; } catch (e) {}
+      if (!dismissed) {
+        setTimeout(() => setShowCheckInModal(true), 650);
       }
     }
   };
@@ -1544,6 +1620,7 @@ const confirmRentalPurchase = async () => {
         setCurrentPage('shop'); 
         showNotification('✓ เข้าสู่ระบบสำเร็จ', 'success'); 
         setFormData({ username: '', email: '', password: '' });
+        loadCheckInStatus(true);
       } else { 
         showNotification(data.message || 'ข้อมูลไม่ถูกต้อง', 'error'); 
       }
@@ -3669,6 +3746,70 @@ const confirmRentalPurchase = async () => {
                         <p className="font-bold text-sm sm:text-base text-white mt-1.5 eng-num">{new Date(user.createdAt).toLocaleDateString('th-TH')}</p>
                       </div>
                     </div>
+
+                    {/* 📅 Daily Login Rewards Card inside Profile */}
+                    {(() => {
+                      const daysDone = Number(checkInStatus?.checkInDays ?? user.checkInDays ?? 0);
+                      const cycleNum = Number(checkInStatus?.checkInCycle ?? user.checkInCycle ?? 1);
+                      const checkedToday = Boolean(checkInStatus?.checkedInToday);
+                      const pct = Math.min(100, Math.round((daysDone / 7) * 100));
+                      return (
+                        <div className="bg-gradient-to-br from-[#131008] via-[#0c0c11] to-black/70 border border-yellow-500/30 rounded-2xl p-4 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <p className="text-xs font-extrabold text-yellow-400 tracking-wide">📅 เช็กอินรายวัน (LOGIN REWARDS)</p>
+                              <p className="text-[11px] text-gray-400 mt-0.5">
+                                รับสะสมแล้ว <b className="text-white eng-num">{daysDone}/7</b> วัน • รอบที่ <b className="text-yellow-300 eng-num">{cycleNum}</b>
+                              </p>
+                            </div>
+                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                              checkedToday
+                                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                                : 'bg-yellow-500/15 text-yellow-300 border-yellow-500/40 animate-pulse'
+                            }`}>
+                              {checkedToday ? '✓ เช็กอินวันนี้แล้ว' : '🔔 รอเช็กอินวันนี้'}
+                            </span>
+                          </div>
+
+                          <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600 transition-all duration-500"
+                              style={{ width: `${pct}%` }}
+                            ></div>
+                          </div>
+
+                          <div className="grid grid-cols-7 gap-1.5">
+                            {DEFAULT_CHECKIN_REWARDS.map((item) => {
+                              const done = item.day <= daysDone;
+                              return (
+                                <div
+                                  key={item.day}
+                                  className={`py-1.5 rounded-lg text-center border text-[10px] font-bold eng-num ${
+                                    done
+                                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                                      : 'bg-black/50 border-white/10 text-gray-500'
+                                  }`}
+                                >
+                                  <div>D{item.day}</div>
+                                  <div className="text-[9px] mt-0.5">{done ? '✓' : (item.reward > 0 ? `+฿${item.reward}` : '•')}</div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              loadCheckInStatus(false);
+                              setShowCheckInModal(true);
+                            }}
+                            className="smooth-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-bold text-xs shadow-md"
+                          >
+                            {checkedToday ? 'ดูตารางเช็กอิน 7 วัน' : '📅 เช็กอินรับเครดิตวันนี้เลย!'}
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
@@ -5199,6 +5340,180 @@ const confirmRentalPurchase = async () => {
           </div>
         </div>
       )}
+
+      {/* 📅 หน้าต่าง Daily Login Rewards (เช็กอิน 7 วัน รับเครดิตฟรี — ธีม Black & Gold) */}
+      {showCheckInModal && (() => {
+        const rewardsList = (checkInStatus && Array.isArray(checkInStatus.rewards) && checkInStatus.rewards.length === 7)
+          ? checkInStatus.rewards
+          : DEFAULT_CHECKIN_REWARDS;
+        const daysDone = !isGuest && checkInStatus ? Number(checkInStatus.checkInDays || 0) : 0;
+        const cycleNum = !isGuest && checkInStatus ? Number(checkInStatus.checkInCycle || 1) : 1;
+        const checkedToday = !isGuest && checkInStatus ? Boolean(checkInStatus.checkedInToday) : false;
+        const nextDay = !isGuest && checkInStatus ? Number(checkInStatus.nextDay || 1) : 1;
+        const pct = Math.min(100, Math.round((daysDone / 7) * 100));
+
+        const dismissCheckIn = () => {
+          try { sessionStorage.setItem('dismissedCheckInModal', '1'); } catch (e) {}
+          setShowCheckInModal(false);
+        };
+
+        return (
+          <div
+            onClick={dismissCheckIn}
+            className="fixed inset-0 bg-black/85 backdrop-blur-md z-[125] flex items-center justify-center p-3 sm:p-4 fade-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#09090d] border border-yellow-500/40 rounded-2xl sm:rounded-3xl max-w-2xl w-full shadow-[0_0_70px_rgba(245,197,66,0.2)] overflow-hidden my-auto relative"
+            >
+              <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-yellow-400 to-transparent"></div>
+
+              {/* Header */}
+              <div className="px-5 sm:px-6 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3 bg-gradient-to-r from-yellow-500/[0.07] via-transparent to-amber-600/[0.05]">
+                <div>
+                  <h3 className="text-lg sm:text-xl font-black text-white tracking-wide flex items-center gap-2">
+                    <span className="text-yellow-400">📅</span> LOGIN REWARDS
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-gray-400 mt-0.5">
+                    เช็กอินสะสมวัน (ไม่ต้องต่อเนื่อง) • รับเครดิตฟรีรวม <b className="text-yellow-400">฿10</b> ทุกๆ 7 วัน
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissCheckIn}
+                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-gray-300 hover:text-white flex items-center justify-center shrink-0"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-5 sm:p-6 space-y-5">
+                {/* Tier & Progress */}
+                <div className="bg-black/50 border border-yellow-500/20 rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-yellow-400/25 via-amber-500/15 to-black border border-yellow-400/45 flex items-center justify-center text-xl shadow-[0_0_20px_rgba(245,197,66,0.2)]">
+                        👑
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-yellow-400">SOCIETY×SHOP MEMBER</span>
+                        <h4 className="text-base sm:text-lg font-black text-white leading-tight">แพ็กเช็กอินฟรี 7 วัน</h4>
+                      </div>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-gray-300 eng-num">
+                      {isGuest ? 'สมัครสมาชิกเพื่อเริ่มสะสม' : `รับสะสมแล้ว ${daysDone}/7 วัน (รอบ ${cycleNum})`}
+                    </span>
+                  </div>
+
+                  <div className="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-600 shadow-[0_0_12px_rgba(245,197,66,0.5)] transition-all duration-500"
+                      style={{ width: `${pct}%` }}
+                    ></div>
+                  </div>
+                </div>
+
+                {/* 7-Day Reward Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                  {rewardsList.map((item) => {
+                    const isClaimed = !isGuest && item.day <= daysDone;
+                    const isTodayTarget = !isGuest && !checkedToday && item.day === nextDay;
+                    const hasCredit = Number(item.reward) > 0;
+
+                    return (
+                      <div
+                        key={item.day}
+                        className={`rounded-2xl border p-3 text-center flex flex-col justify-between gap-2 transition-all relative ${
+                          item.day === 7 ? 'col-span-2 sm:col-span-2' : ''
+                        } ${
+                          isTodayTarget
+                            ? 'bg-gradient-to-b from-yellow-500/20 via-[#171307] to-black/70 border-yellow-400 shadow-[0_0_24px_rgba(245,197,66,0.28)]'
+                            : isClaimed
+                              ? 'bg-emerald-500/[0.08] border-emerald-500/35'
+                              : hasCredit
+                                ? 'bg-[#110f09] border-yellow-500/25'
+                                : 'bg-black/45 border-white/10'
+                        }`}
+                      >
+                        <div className={`text-[11px] font-extrabold rounded-lg py-0.5 ${
+                          isTodayTarget
+                            ? 'bg-yellow-400 text-black'
+                            : isClaimed
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-white/5 text-gray-300'
+                        }`}>
+                          วันที่ {item.day}
+                        </div>
+
+                        <div className="py-1">
+                          <div className="text-2xl mb-1">
+                            {isClaimed ? '✅' : (item.day === 7 ? '🎁' : hasCredit ? '🪙' : '📅')}
+                          </div>
+                          <div className={`text-xs sm:text-sm font-black ${
+                            hasCredit ? 'text-yellow-400' : 'text-gray-200'
+                          }`}>
+                            {item.label}
+                          </div>
+                        </div>
+
+                        <div className={`text-[10px] font-bold ${
+                          isClaimed
+                            ? 'text-emerald-400'
+                            : isTodayTarget
+                              ? 'text-yellow-300'
+                              : 'text-gray-500'
+                        }`}>
+                          {isClaimed ? (hasCredit ? 'รับแล้ว' : 'เช็กอินแล้ว') : isTodayTarget ? 'รอเช็กอินวันนี้' : 'ยังไม่ถึงวัน'}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Action Button */}
+                {isGuest ? (
+                  <button
+                    type="button"
+                    onClick={handleClaimCheckIn}
+                    className="smooth-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-black text-sm sm:text-base shadow-[0_8px_28px_rgba(217,119,6,0.35)]"
+                  >
+                    🔐 สมัครสมาชิก / เข้าสู่ระบบเพื่อรับเครดิตฟรี
+                  </button>
+                ) : checkedToday ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full py-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold text-sm cursor-not-allowed"
+                  >
+                    ✓ เช็กอินวันนี้เรียบร้อยแล้ว • กลับมาเช็กอินใหม่พรุ่งนี้ (เวลาไทย)
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={claimingCheckIn}
+                    onClick={handleClaimCheckIn}
+                    className="smooth-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-black text-sm sm:text-base shadow-[0_8px_28px_rgba(217,119,6,0.35)] disabled:opacity-50"
+                  >
+                    {claimingCheckIn ? 'กำลังเช็กอิน...' : `📅 เช็กอินวันนี้ (วันที่ ${nextDay}/7)`}
+                  </button>
+                )}
+
+                <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1">
+                  <span>กดรับได้วันละ 1 ครั้ง (รีเซ็ต 00:00 น. เวลาไทย) • ดูวันสะสมได้ที่หน้าโปรไฟล์</span>
+                  <button
+                    type="button"
+                    onClick={dismissCheckIn}
+                    className="text-gray-400 hover:text-white font-bold px-2 py-1"
+                  >
+                    ไว้ทีหลัง
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 📣 Popup โปรโมชันหน้าแรก (ตั้งค่าจากหลังบ้าน) */}
       {showSitePopup && sitePopup && (
