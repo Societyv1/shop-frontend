@@ -1849,6 +1849,52 @@ const confirmRentalPurchase = async () => {
     .smooth-btn:hover { transform: translateY(-2px); }
     .smooth-btn:active { transform: scale(0.97); }
 
+    /* ✨ Gummy-inspired Luxury Black & Gold Product Hover Animation */
+    @keyframes socSparkTwinkle {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.92; }
+      50% { transform: scale(1.22) rotate(14deg); opacity: 1; }
+    }
+    .soc-hover-overlay {
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+    .group:hover .soc-hover-overlay {
+      opacity: 1;
+    }
+    .soc-hover-brand {
+      transform: translateY(10px) scale(0.78);
+      opacity: 0;
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.26s ease;
+    }
+    .group:hover .soc-hover-brand {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .soc-hover-cta {
+      transform: translateY(16px) scale(0.88);
+      opacity: 0;
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s, opacity 0.28s ease 0.05s, filter 0.2s ease;
+    }
+    .group:hover .soc-hover-cta {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .soc-hover-cta:hover {
+      filter: brightness(1.12);
+    }
+    .soc-spark-wrap {
+      transform: scale(0) rotate(-35deg);
+      opacity: 0;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+    }
+    .group:hover .soc-spark-wrap {
+      transform: scale(1) rotate(0deg);
+      opacity: 1;
+    }
+    .group:hover .soc-spark-star {
+      animation: socSparkTwinkle 2.2s ease-in-out infinite;
+    }
+
     .nav-btn {
       position: relative;
       padding: 0.65rem 1.1rem;
@@ -2479,7 +2525,7 @@ const confirmRentalPurchase = async () => {
                         <img
                           src={product.image || '/images/5.jpg'}
                           alt={product.name}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="w-full h-full object-cover transition-all duration-500 group-hover:scale-110 group-hover:blur-[4px]"
                         />
                         {disc && (
                           <span className="absolute top-2 right-2 z-10 px-2.5 py-1 rounded-full bg-red-600/95 border border-red-300/40 text-white text-[11px] font-black shadow-lg eng-num">
@@ -2491,14 +2537,35 @@ const confirmRentalPurchase = async () => {
                             <Video size={10} /> คลิปรีวิว
                           </span>
                         )}
-                        <div className="absolute inset-0 bg-black/65 backdrop-blur-[3px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-2.5 p-3">
-                          <span className="text-sm font-black tracking-wider brand-gradient-text font-poppins drop-shadow">SOCIETY×SHOP</span>
+                        <div className="soc-hover-overlay absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 p-3 z-20">
+                          <div className="relative flex flex-col items-center">
+                            <span className="soc-spark-wrap absolute -top-5 -left-7" style={{ transitionDelay: '0.04s' }}>
+                              <svg className="soc-spark-star w-4 h-4 text-yellow-300 drop-shadow-[0_0_8px_rgba(253,224,71,0.9)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                            </span>
+                            <span className="soc-spark-wrap absolute -top-6 right-1" style={{ transitionDelay: '0.09s' }}>
+                              <svg className="soc-spark-star w-3.5 h-3.5 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]" style={{ animationDelay: '0.4s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                            </span>
+                            <span className="soc-spark-wrap absolute -top-1 -right-7" style={{ transitionDelay: '0.13s' }}>
+                              <svg className="soc-spark-star w-3.5 h-3.5 text-yellow-200 drop-shadow-[0_0_8px_rgba(254,240,138,0.9)]" style={{ animationDelay: '0.8s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                            </span>
+                            <span className="soc-spark-wrap absolute -bottom-3 -left-6" style={{ transitionDelay: '0.11s' }}>
+                              <svg className="soc-spark-star w-3.5 h-3.5 text-amber-300 drop-shadow-[0_0_8px_rgba(252,211,77,0.9)]" style={{ animationDelay: '1.1s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                            </span>
+                            <span className="soc-spark-wrap absolute -bottom-3 -right-6" style={{ transitionDelay: '0.16s' }}>
+                              <svg className="soc-spark-star w-4 h-4 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.9)]" style={{ animationDelay: '0.6s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                            </span>
+                            <div className="soc-hover-brand text-center leading-none">
+                              <span className="block text-base sm:text-lg font-black tracking-wider brand-gradient-text font-poppins drop-shadow-[0_4px_14px_rgba(245,197,66,0.45)]">SOCIETY×SHOP</span>
+                              <span className="block text-[9px] font-bold tracking-[0.25em] text-yellow-200/80 mt-0.5">PREMIUM STORE</span>
+                            </div>
+                          </div>
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); openProductDetail(product); }}
-                            className="px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/30 text-xs font-bold shadow-[0_4px_18px_rgba(245,197,66,0.35)]"
+                            className="soc-hover-cta px-5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-200/50 text-xs font-bold shadow-[0_6px_24px_rgba(245,197,66,0.45)] flex items-center gap-1.5"
                           >
-                            ดูรายละเอียด →
+                            <span>ดูรายละเอียด</span>
+                            <ArrowRight size={13} />
                           </button>
                         </div>
                       </div>
@@ -2701,7 +2768,7 @@ const confirmRentalPurchase = async () => {
                           <img
                             src={product.image || '/images/5.jpg'}
                             alt={product.name}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="w-full h-full object-cover transition-all duration-500 group-hover:scale-110 group-hover:blur-[4px]"
                           />
                           {disc && (
                             <span className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-red-600/95 border border-red-300/40 text-white text-[11px] font-black shadow-lg eng-num">
@@ -2714,14 +2781,35 @@ const confirmRentalPurchase = async () => {
                             </span>
                           )}
                           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b10]/80 via-transparent to-transparent"></div>
-                          <div className="absolute inset-0 bg-black/65 backdrop-blur-[3px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-2.5 p-3 z-20">
-                            <span className="text-sm font-black tracking-wider brand-gradient-text font-poppins drop-shadow">SOCIETY×SHOP</span>
+                          <div className="soc-hover-overlay absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 p-3 z-20">
+                            <div className="relative flex flex-col items-center">
+                              <span className="soc-spark-wrap absolute -top-5 -left-7" style={{ transitionDelay: '0.04s' }}>
+                                <svg className="soc-spark-star w-4 h-4 text-yellow-300 drop-shadow-[0_0_8px_rgba(253,224,71,0.9)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                              </span>
+                              <span className="soc-spark-wrap absolute -top-6 right-1" style={{ transitionDelay: '0.09s' }}>
+                                <svg className="soc-spark-star w-3.5 h-3.5 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]" style={{ animationDelay: '0.4s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                              </span>
+                              <span className="soc-spark-wrap absolute -top-1 -right-7" style={{ transitionDelay: '0.13s' }}>
+                                <svg className="soc-spark-star w-3.5 h-3.5 text-yellow-200 drop-shadow-[0_0_8px_rgba(254,240,138,0.9)]" style={{ animationDelay: '0.8s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                              </span>
+                              <span className="soc-spark-wrap absolute -bottom-3 -left-6" style={{ transitionDelay: '0.11s' }}>
+                                <svg className="soc-spark-star w-3.5 h-3.5 text-amber-300 drop-shadow-[0_0_8px_rgba(252,211,77,0.9)]" style={{ animationDelay: '1.1s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                              </span>
+                              <span className="soc-spark-wrap absolute -bottom-3 -right-6" style={{ transitionDelay: '0.16s' }}>
+                                <svg className="soc-spark-star w-4 h-4 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.9)]" style={{ animationDelay: '0.6s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                              </span>
+                              <div className="soc-hover-brand text-center leading-none">
+                                <span className="block text-base sm:text-lg font-black tracking-wider brand-gradient-text font-poppins drop-shadow-[0_4px_14px_rgba(245,197,66,0.45)]">SOCIETY×SHOP</span>
+                                <span className="block text-[9px] font-bold tracking-[0.25em] text-yellow-200/80 mt-0.5">PREMIUM STORE</span>
+                              </div>
+                            </div>
                             <button
                               type="button"
                               onClick={(e) => { e.stopPropagation(); openProductDetail(product); }}
-                              className="px-5 py-2 rounded-full bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/30 text-xs font-bold shadow-[0_6px_22px_rgba(245,197,66,0.35)]"
+                              className="soc-hover-cta px-5 py-2 rounded-full bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-200/50 text-xs font-bold shadow-[0_6px_24px_rgba(245,197,66,0.45)] flex items-center gap-1.5"
                             >
-                              ดูรายละเอียด →
+                              <span>ดูรายละเอียด</span>
+                              <ArrowRight size={13} />
                             </button>
                           </div>
                         </div>
