@@ -324,17 +324,29 @@ export default function SOCIETYxSHOP() {
   const [adminHistorySearch, setAdminHistorySearch] = useState('');
   const [sitePopup, setSitePopup] = useState(null);
   const [showSitePopup, setShowSitePopup] = useState(false);
+  const [popupSlideIdx, setPopupSlideIdx] = useState(0);
+  const [editingPopupSlideIdx, setEditingPopupSlideIdx] = useState(0);
   const [checkInStatus, setCheckInStatus] = useState(null);
   const [showCheckInModal, setShowCheckInModal] = useState(false);
   const [claimingCheckIn, setClaimingCheckIn] = useState(false);
-  const [popupForm, setPopupForm] = useState({
-    enabled: false,
+  const EMPTY_POPUP_SLIDE = {
     title: '',
     message: '',
     imageUrl: '',
     couponCode: '',
-    ctaText: 'ไปหน้าร้านค้า',
-    ctaPage: 'shop'
+    ctaText: 'ดูหมวดหมู่',
+    ctaTarget: 'shop'
+  };
+  const [popupForm, setPopupForm] = useState({
+    enabled: false,
+    slides: [{
+      title: '',
+      message: '',
+      imageUrl: '',
+      couponCode: '',
+      ctaText: 'ดูหมวดหมู่',
+      ctaTarget: 'shop'
+    }]
   });
   const [lastCreatedPromo, setLastCreatedPromo] = useState(null);
   const [detailProduct, setDetailProduct] = useState(null);
@@ -707,26 +719,59 @@ useEffect(() => {
     } catch (err) {}
   };
 
+  const compressPosterImage = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 900;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else { w = Math.round((w * maxSide) / h); h = maxSide; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.86));
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
   const loadSitePopup = async () => {
     try {
       const res = await fetch(`${API_URL}/popup`);
       if (res.ok) {
         const data = await res.json();
         if (data) {
-          setSitePopup(data);
+          let slides = Array.isArray(data.slides) ? data.slides : [];
+          if (slides.length === 0 && (data.title || data.message || data.imageUrl)) {
+            slides = [{
+              title: data.title || '',
+              message: data.message || '',
+              imageUrl: data.imageUrl || '',
+              couponCode: data.couponCode || '',
+              ctaText: data.ctaText || 'ดูหมวดหมู่',
+              ctaTarget: data.ctaPage || 'shop'
+            }];
+          }
+          const normalized = { enabled: Boolean(data.enabled), slides };
+          setSitePopup(normalized);
           setPopupForm({
             enabled: Boolean(data.enabled),
-            title: data.title || '',
-            message: data.message || '',
-            imageUrl: data.imageUrl || '',
-            couponCode: data.couponCode || '',
-            ctaText: data.ctaText || 'ไปหน้าร้านค้า',
-            ctaPage: data.ctaPage || 'shop'
+            slides: slides.length > 0 ? slides : [{ ...EMPTY_POPUP_SLIDE }]
           });
-          const todayKey = new Date().toISOString().slice(0, 10);
-          let dismissedDate = '';
-          try { dismissedDate = localStorage.getItem('dismissedPopupDate') || ''; } catch (e) {}
-          if (data.enabled && (data.title || data.message || data.imageUrl) && dismissedDate !== todayKey) {
+          let dismissedUntil = 0;
+          try { dismissedUntil = Number(localStorage.getItem('dismissedPopupUntil') || 0); } catch (e) {}
+          if (normalized.enabled && slides.length > 0 && Date.now() > dismissedUntil) {
+            setPopupSlideIdx(0);
             setShowSitePopup(true);
           }
         }
@@ -4912,12 +4957,17 @@ const confirmRentalPurchase = async () => {
                   </div>
                 </div>
 
-                {/* Bottom Full-Width: 📣 จัดการ Popup โปรโมชันเด้งตอนเข้าเว็บ */}
+                {/* Bottom Full-Width: จัดการโปสเตอร์ต้อนรับหน้าแรก (รองรับหลายสไลด์) */}
                 <div className="lg:col-span-2 glass-panel p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-yellow-500/20">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                     <div>
-                      <h3 className="text-lg font-bold text-white flex items-center gap-2">📣 จัดการ Popup โปรโมชันหน้าแรก</h3>
-                      <p className="text-xs text-gray-400 mt-0.5">ตั้งค่าแบนเนอร์/ข้อความประกาศให้เด้งตอนลูกค้าเข้าเว็บ (แสดงวันละ 1 ครั้งต่อคน)</p>
+                      <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                        <Sparkles size={18} className="text-yellow-400" />
+                        จัดการโปสเตอร์ต้อนรับหน้าแรก (Multi-Slide)
+                      </h3>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        แสดงทุกครั้งที่ลูกค้าเข้าเว็บ (รองรับหลายสไลด์ + ปุ่มปิด 1 ชม. เหมือนร้านใหญ่)
+                      </p>
                     </div>
                     <label className="inline-flex items-center gap-2.5 bg-[#0b0a07] border border-white/10 px-3.5 py-2 rounded-xl cursor-pointer w-fit">
                       <input
@@ -4927,119 +4977,237 @@ const confirmRentalPurchase = async () => {
                         className="w-4 h-4 accent-yellow-500"
                       />
                       <span className={`text-xs font-bold ${popupForm.enabled ? 'text-emerald-400' : 'text-gray-400'}`}>
-                        {popupForm.enabled ? '🟢 เปิดแสดง Popup อยู่' : '⚪ ปิดการใช้งาน'}
+                        {popupForm.enabled ? 'เปิดแสดงโปสเตอร์อยู่' : 'ปิดการใช้งาน'}
                       </span>
                     </label>
                   </div>
 
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      try {
-                        const res = await fetch(`${API_URL}/admin/popup`, {
-                          method: 'POST',
-                          headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${localStorage.getItem('token')}`
-                          },
-                          body: JSON.stringify(popupForm)
-                        });
-                        const data = await res.json();
-                        if (res.ok && data.success) {
-                          setSitePopup(data.popup);
-                          showNotification(`✓ ${data.message}`, 'success');
-                        } else {
-                          showNotification(data.message || 'บันทึก Popup ไม่สำเร็จ', 'error');
-                        }
-                      } catch (err) {
-                        showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
-                      }
-                    }}
-                    className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
-                  >
-                    <div>
-                      <label className="text-xs text-gray-400 block mb-1">หัวข้อ Popup</label>
-                      <input
-                        type="text"
-                        value={popupForm.title}
-                        onChange={(e) => setPopupForm({ ...popupForm, title: e.target.value })}
-                        placeholder="เช่น 🎉 โปรพิเศษวันนี้ ลดทันที 20%!"
-                        className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs text-gray-400 block mb-1">โค้ดส่วนลดที่อยากโชว์ให้กด Copy (ใส่หรือไม่ใส่ก็ได้)</label>
-                      <input
-                        type="text"
-                        value={popupForm.couponCode}
-                        onChange={(e) => setPopupForm({ ...popupForm, couponCode: e.target.value.toUpperCase() })}
-                        placeholder="เช่น SOC20"
-                        className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white uppercase font-mono text-sm outline-none focus:border-yellow-500"
-                      />
-                    </div>
-                    <div className="md:col-span-2">
-                      <label className="text-xs text-gray-400 block mb-1">ข้อความรายละเอียดใน Popup</label>
-                      <textarea
-                        rows={2}
-                        value={popupForm.message}
-                        onChange={(e) => setPopupForm({ ...popupForm, message: e.target.value })}
-                        placeholder="รายละเอียดโปรโมชัน หรือประกาศสำคัญ..."
-                        className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
-                      ></textarea>
-                    </div>
-                    <div>
-                      <label className="text-xs text-gray-400 block mb-1">ลิงก์รูปภาพแบนเนอร์ใน Popup (ใส่หรือไม่ใส่ก็ได้)</label>
-                      <input
-                        type="text"
-                        value={popupForm.imageUrl}
-                        onChange={(e) => setPopupForm({ ...popupForm, imageUrl: e.target.value })}
-                        placeholder="/og-banner.jpg หรือ https://..."
-                        className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-xs font-mono outline-none focus:border-yellow-500"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="text-xs text-gray-400 block mb-1">ข้อความบนปุ่ม</label>
-                        <input
-                          type="text"
-                          value={popupForm.ctaText}
-                          onChange={(e) => setPopupForm({ ...popupForm, ctaText: e.target.value })}
-                          placeholder="ไปหน้าร้านค้า"
-                          className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-gray-400 block mb-1">กดปุ่มแล้วไปหน้า</label>
-                        <select
-                          value={popupForm.ctaPage}
-                          onChange={(e) => setPopupForm({ ...popupForm, ctaPage: e.target.value })}
-                          className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
-                        >
-                          <option value="shop">หน้าร้านค้า</option>
-                          <option value="refill">หน้าเติมเงิน / ใส่โค้ด</option>
-                          <option value="landing">หน้าแรก</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="md:col-span-2 flex flex-wrap gap-3 pt-1">
-                      <button
-                        type="submit"
-                        className="smooth-btn flex-1 py-3 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 font-bold text-sm rounded-xl shadow-lg"
-                      >
-                        💾 บันทึกการตั้งค่า Popup
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSitePopup(popupForm);
-                          setShowSitePopup(true);
+                  {(() => {
+                    const slides = Array.isArray(popupForm.slides) && popupForm.slides.length > 0
+                      ? popupForm.slides
+                      : [{ ...EMPTY_POPUP_SLIDE }];
+                    const safeIdx = Math.min(editingPopupSlideIdx, slides.length - 1);
+                    const curSlide = slides[safeIdx] || EMPTY_POPUP_SLIDE;
+                    const updateCurSlide = (patch) => {
+                      const next = slides.map((s, i) => (i === safeIdx ? { ...s, ...patch } : s));
+                      setPopupForm({ ...popupForm, slides: next });
+                    };
+                    const isKnownTarget = (t) => (
+                      t === 'shop' || t === 'refill' || t === 'landing' ||
+                      categories.filter((c) => c !== 'ทั้งหมด').some((c) => `category:${c}` === t)
+                    );
+
+                    return (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          try {
+                            const res = await fetch(`${API_URL}/admin/popup`, {
+                              method: 'POST',
+                              headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('token')}`
+                              },
+                              body: JSON.stringify({ enabled: popupForm.enabled, slides })
+                            });
+                            const data = await res.json();
+                            if (res.ok && data.success) {
+                              const savedSlides = Array.isArray(data.popup?.slides) ? data.popup.slides : slides;
+                              setSitePopup({ enabled: Boolean(data.popup?.enabled), slides: savedSlides });
+                              showNotification(`✓ ${data.message}`, 'success');
+                            } else {
+                              showNotification(data.message || 'บันทึกโปสเตอร์ไม่สำเร็จ', 'error');
+                            }
+                          } catch (err) {
+                            showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+                          }
                         }}
-                        className="smooth-btn px-5 py-3 bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 font-bold text-sm rounded-xl"
+                        className="space-y-4"
                       >
-                        👁️ ทดสอบดู Popup
-                      </button>
-                    </div>
-                  </form>
+                        {/* Slide Selector Tabs */}
+                        <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-white/10">
+                          {slides.map((_, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => setEditingPopupSlideIdx(idx)}
+                              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                                safeIdx === idx
+                                  ? 'btn-soc-pill-active'
+                                  : 'bg-[#0b0a07] text-gray-400 hover:text-white border border-white/10'
+                              }`}
+                            >
+                              โปสเตอร์ {idx + 1}
+                            </button>
+                          ))}
+                          {slides.length < 10 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = [...slides, { ...EMPTY_POPUP_SLIDE }];
+                                setPopupForm({ ...popupForm, slides: next });
+                                setEditingPopupSlideIdx(next.length - 1);
+                              }}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 border border-dashed border-yellow-500/40 text-yellow-300 flex items-center gap-1"
+                            >
+                              <Plus size={13} /> เพิ่มสไลด์
+                            </button>
+                          )}
+                          {slides.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = slides.filter((_, i) => i !== safeIdx);
+                                setPopupForm({ ...popupForm, slides: next });
+                                setEditingPopupSlideIdx(Math.max(0, safeIdx - 1));
+                              }}
+                              className="ml-auto px-3 py-1.5 rounded-xl text-xs font-bold bg-red-500/10 hover:bg-red-500/25 text-red-400 border border-red-500/25 flex items-center gap-1"
+                            >
+                              <Trash2 size={12} /> ลบสไลด์นี้
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                          {/* Left: Poster Image Upload & Preview */}
+                          <div className="md:col-span-4 space-y-2.5">
+                            <label className="text-xs text-gray-400 block">รูปโปสเตอร์ (แนะนำ 1:1 หรือ 4:5)</label>
+                            <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#0b0a07] border border-white/10 flex items-center justify-center">
+                              {curSlide.imageUrl ? (
+                                <img src={curSlide.imageUrl} alt="Poster Preview" className="w-full h-full object-cover" />
+                              ) : (
+                                <div className="text-center p-4 text-gray-500 text-xs space-y-1">
+                                  <Download size={22} className="mx-auto text-yellow-400/60" />
+                                  <p>ยังไม่ได้เลือกรูปโปสเตอร์</p>
+                                </div>
+                              )}
+                            </div>
+                            <label className="smooth-btn w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-yellow-500/30 text-yellow-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                              <PlusCircle size={14} /> อัปโหลดรูปจากเครื่อง
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  try {
+                                    const dataUrl = await compressPosterImage(file);
+                                    updateCurSlide({ imageUrl: dataUrl });
+                                    showNotification('✓ อัปโหลดรูปโปสเตอร์พร้อมบันทึกแล้ว', 'success');
+                                  } catch (err) {
+                                    showNotification('อ่านไฟล์รูปไม่สำเร็จ', 'error');
+                                  }
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                            <input
+                              type="text"
+                              value={curSlide.imageUrl?.startsWith('data:') ? '' : (curSlide.imageUrl || '')}
+                              onChange={(e) => updateCurSlide({ imageUrl: e.target.value })}
+                              placeholder="หรือวางลิงก์รูป https://..."
+                              className="w-full bg-[#0b0a07] border border-white/10 p-2.5 rounded-xl text-white text-xs font-mono outline-none focus:border-yellow-500"
+                            />
+                          </div>
+
+                          {/* Right: Text, Bullets, CTA, Target */}
+                          <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3.5 content-start">
+                            <div className="sm:col-span-2">
+                              <label className="text-xs text-gray-400 block mb-1">หัวข้อโปสเตอร์</label>
+                              <input
+                                type="text"
+                                value={curSlide.title}
+                                onChange={(e) => updateCurSlide({ title: e.target.value })}
+                                placeholder='เช่น โปรแกรมมาโคร External ครบจบในตัวเดียว!'
+                                className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
+                              />
+                            </div>
+                            <div className="sm:col-span-2">
+                              <label className="text-xs text-gray-400 block mb-1">จุดเด่น / รายละเอียด (ขึ้นบรรทัดใหม่เพื่อสร้างจุดเขียวแต่ละข้อ)</label>
+                              <textarea
+                                rows={3}
+                                value={curSlide.message}
+                                onChange={(e) => updateCurSlide({ message: e.target.value })}
+                                placeholder={"รองรับ Windows 10 และ Windows 11 ทุกเวอร์ชัน\nส่งคีย์อัตโนมัติ 24 ชม. ใช้งานง่าย ย้ายเครื่องได้"}
+                                className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
+                              ></textarea>
+                            </div>
+                            <div>
+                              <label className="text-xs text-gray-400 block mb-1">ข้อความบนปุ่ม</label>
+                              <input
+                                type="text"
+                                value={curSlide.ctaText}
+                                onChange={(e) => updateCurSlide({ ctaText: e.target.value })}
+                                placeholder="ดูหมวดหมู่"
+                                className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-xs text-gray-400 block mb-1">กดปุ่มแล้วพาไปหน้า / หมวดหมู่</label>
+                              <select
+                                value={isKnownTarget(curSlide.ctaTarget) ? curSlide.ctaTarget : 'custom_url'}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  updateCurSlide({ ctaTarget: val === 'custom_url' ? 'https://' : val });
+                                }}
+                                className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-sm outline-none focus:border-yellow-500"
+                              >
+                                <option value="shop">หน้าร้านค้าทั้งหมด</option>
+                                {categories.filter((c) => c !== 'ทั้งหมด').map((cat) => (
+                                  <option key={cat} value={`category:${cat}`}>หมวดหมู่: {cat}</option>
+                                ))}
+                                <option value="refill">หน้าเติมเงิน / ใส่โค้ด</option>
+                                <option value="custom_url">เปิดลิงก์ภายนอก (Discord / URL)</option>
+                              </select>
+                            </div>
+                            {!isKnownTarget(curSlide.ctaTarget) && (
+                              <div className="sm:col-span-2">
+                                <label className="text-xs text-gray-400 block mb-1">ลิงก์ปลายทาง (URL)</label>
+                                <input
+                                  type="text"
+                                  value={curSlide.ctaTarget}
+                                  onChange={(e) => updateCurSlide({ ctaTarget: e.target.value })}
+                                  placeholder="https://discord.gg/..."
+                                  className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white text-xs font-mono outline-none focus:border-yellow-500"
+                                />
+                              </div>
+                            )}
+                            <div className="sm:col-span-2">
+                              <label className="text-xs text-gray-400 block mb-1">โค้ดส่วนลดในโปสเตอร์นี้ (ใส่หรือไม่ใส่ก็ได้)</label>
+                              <input
+                                type="text"
+                                value={curSlide.couponCode}
+                                onChange={(e) => updateCurSlide({ couponCode: e.target.value.toUpperCase() })}
+                                placeholder="เช่น SOC20"
+                                className="w-full bg-[#0b0a07] border border-white/10 p-3 rounded-xl text-white uppercase font-mono text-sm outline-none focus:border-yellow-500"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-3 pt-2">
+                          <button
+                            type="submit"
+                            className="btn-soc-primary flex-1 py-3 font-bold text-sm rounded-xl"
+                          >
+                            บันทึกโปสเตอร์ทั้งหมด ({slides.length} สไลด์)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSitePopup({ enabled: popupForm.enabled, slides });
+                              setPopupSlideIdx(safeIdx);
+                              setShowSitePopup(true);
+                            }}
+                            className="smooth-btn px-5 py-3 bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 font-bold text-sm rounded-xl"
+                          >
+                            ดูตัวอย่างจริง
+                          </button>
+                        </div>
+                      </form>
+                    );
+                  })()}
                 </div>
               </div>
             )}
@@ -5592,90 +5760,181 @@ const confirmRentalPurchase = async () => {
         );
       })()}
 
-      {/* 📣 Popup โปรโมชันหน้าแรก (ตั้งค่าจากหลังบ้าน) */}
-      {showSitePopup && sitePopup && (
-        <div
-          onClick={() => setShowSitePopup(false)}
-          className="fixed inset-0 bg-black/80 backdrop-blur-md z-[120] flex items-center justify-center p-4 fade-in"
-        >
+      {/* โปสเตอร์ต้อนรับหน้าแรก (Multi-Slide Carousel — ขึ้นทุกครั้งที่เข้าเว็บ / ปิด 1 ชม.) */}
+      {showSitePopup && sitePopup && (() => {
+        const slides = Array.isArray(sitePopup.slides) && sitePopup.slides.length > 0
+          ? sitePopup.slides
+          : (sitePopup.title || sitePopup.message || sitePopup.imageUrl ? [sitePopup] : []);
+        if (slides.length === 0) return null;
+        const safeIdx = ((popupSlideIdx % slides.length) + slides.length) % slides.length;
+        const slide = slides[safeIdx];
+        const bulletLines = String(slide.message || '')
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        const handleSlideCta = () => {
+          const target = slide.ctaTarget || slide.ctaPage || 'shop';
+          setShowSitePopup(false);
+          if (target.startsWith('http://') || target.startsWith('https://')) {
+            window.open(target, '_blank', 'noopener,noreferrer');
+          } else if (target.startsWith('category:')) {
+            const cat = target.slice('category:'.length);
+            setSelectedCategory(cat);
+            setShopPage(1);
+            setCurrentPage('shop');
+          } else if (target === 'refill' && !isGuest) {
+            setCurrentPage('refill');
+            loadRefillHistory();
+          } else {
+            setCurrentPage(target === 'landing' ? 'landing' : 'shop');
+          }
+        };
+
+        return (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-[#0a0a0f] border border-yellow-500/40 rounded-2xl sm:rounded-3xl max-w-md w-full overflow-hidden shadow-[0_0_60px_rgba(245,197,66,0.22)] relative"
+            onClick={() => setShowSitePopup(false)}
+            className="fixed inset-0 bg-black/80 backdrop-blur-md z-[135] flex items-center justify-center p-3 sm:p-4 fade-in"
           >
-            <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-yellow-400 to-transparent"></div>
-            <button
-              type="button"
-              onClick={() => setShowSitePopup(false)}
-              className="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-black/70 hover:bg-white/15 border border-white/15 text-gray-300 hover:text-white flex items-center justify-center"
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#08080c] border border-white/15 rounded-2xl sm:rounded-3xl max-w-[400px] sm:max-w-[420px] w-full overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.85)] relative flex flex-col max-h-[92vh]"
             >
-              <X size={16} />
-            </button>
-
-            {sitePopup.imageUrl && (
-              <div className="w-full max-h-56 overflow-hidden bg-black/60 border-b border-white/10">
-                <img src={sitePopup.imageUrl} alt={sitePopup.title || 'Promo'} className="w-full h-full object-cover" />
-              </div>
-            )}
-
-            <div className="p-5 sm:p-6 text-center space-y-4">
-              {sitePopup.title && (
-                <h3 className="text-xl sm:text-2xl font-black text-yellow-400 leading-snug">{sitePopup.title}</h3>
-              )}
-              {sitePopup.message && (
-                <p className="text-xs sm:text-sm text-gray-300 leading-relaxed whitespace-pre-line">{sitePopup.message}</p>
-              )}
-
-              {sitePopup.couponCode && (
-                <div className="bg-yellow-500/10 border border-yellow-500/35 rounded-2xl p-3.5 flex items-center justify-between gap-3">
-                  <div className="text-left">
-                    <span className="text-[10px] uppercase tracking-wider text-yellow-300/80 block">รหัสโค้ดพิเศษ</span>
-                    <span className="font-mono font-black text-lg text-yellow-400">{sitePopup.couponCode}</span>
+              {/* Top Poster Image + Circular Close Button */}
+              <div className="p-2 pb-0 relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowSitePopup(false)}
+                  aria-label="ปิดโปสเตอร์"
+                  className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-black/75 hover:bg-black border border-white/40 text-white flex items-center justify-center transition-all"
+                >
+                  <X size={15} />
+                </button>
+                {slide.imageUrl ? (
+                  <div className="w-full aspect-square max-h-[370px] rounded-xl sm:rounded-2xl overflow-hidden bg-black">
+                    <img
+                      src={slide.imageUrl}
+                      alt={slide.title || 'Poster'}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
+                ) : (
+                  <div className="w-full h-24 rounded-xl bg-gradient-to-br from-yellow-500/15 via-[#101016] to-black border border-white/5 flex items-center justify-center">
+                    <span className="text-lg font-black tracking-wider brand-gradient-text font-poppins">SOCIETY×SHOP</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Middle Details + CTA */}
+              <div className="px-4 sm:px-5 pt-3.5 pb-3 space-y-3 overflow-y-auto">
+                {slide.title && (
+                  <h3 className="text-base sm:text-[17px] font-extrabold text-white leading-snug">
+                    {slide.title}
+                  </h3>
+                )}
+
+                {bulletLines.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {bulletLines.map((line, i) => (
+                      <li key={i} className="flex items-start gap-2 text-xs sm:text-[13px] text-gray-200 leading-relaxed">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 mt-1 shadow-[0_0_8px_rgba(52,211,153,0.45)]"></span>
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {slide.couponCode && (
+                  <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-[10px] text-yellow-300/80 block">โค้ดส่วนลดพิเศษ</span>
+                      <span className="font-mono font-black text-base text-yellow-400">{slide.couponCode}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(slide.couponCode);
+                        showNotification(`✓ คัดลอกโค้ด ${slide.couponCode} แล้ว!`, 'success');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/40 text-yellow-200 text-xs font-bold shrink-0"
+                    >
+                      คัดลอก
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleSlideCta}
+                  className="btn-soc-primary w-full py-2.5 sm:py-3 rounded-full font-bold text-sm flex items-center justify-center gap-1.5"
+                >
+                  <span>{slide.ctaText || 'ดูหมวดหมู่'}</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+
+              {/* Bottom Bar: Carousel Dots/Arrows + Dismiss 1 Hr + Close */}
+              <div className="px-4 py-3 border-t border-white/[0.07] bg-black/40 flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2">
+                  {slides.length > 1 ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setPopupSlideIdx((prev) => (prev - 1 + slides.length) % slides.length)}
+                        className="w-7 h-7 rounded-full border border-white/15 hover:border-white/35 text-gray-300 hover:text-white flex items-center justify-center text-xs transition-colors"
+                      >
+                        ‹
+                      </button>
+                      <div className="flex items-center gap-1.5">
+                        {slides.map((_, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setPopupSlideIdx(idx)}
+                            aria-label={`สไลด์ ${idx + 1}`}
+                            className={`h-1.5 rounded-full transition-all ${
+                              idx === safeIdx ? 'w-5 bg-yellow-400' : 'w-1.5 bg-white/25 hover:bg-white/50'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPopupSlideIdx((prev) => (prev + 1) % slides.length)}
+                        className="w-7 h-7 rounded-full border border-white/15 hover:border-white/35 text-gray-300 hover:text-white flex items-center justify-center text-xs transition-colors"
+                      >
+                        ›
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-[11px] text-gray-500 font-medium">SOCIETY×SHOP</span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard.writeText(sitePopup.couponCode);
-                      showNotification(`✓ คัดลอกโค้ด ${sitePopup.couponCode} แล้ว!`, 'success');
+                      try { localStorage.setItem('dismissedPopupUntil', String(Date.now() + 60 * 60 * 1000)); } catch (e) {}
+                      setShowSitePopup(false);
                     }}
-                    className="smooth-btn px-4 py-2 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/50 text-yellow-200 text-xs font-bold shrink-0"
+                    className="text-xs text-gray-400 hover:text-white transition-colors px-1"
                   >
-                    คัดลอกโค้ด
+                    ปิด 1 ชม.
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSitePopup(false)}
+                    className="px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/15 text-xs font-bold text-white transition-colors"
+                  >
+                    ปิด
                   </button>
                 </div>
-              )}
-
-              <div className="flex flex-col gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowSitePopup(false);
-                    if (sitePopup.ctaPage === 'refill' && !isGuest) {
-                      setCurrentPage('refill');
-                      loadRefillHistory();
-                    } else if (sitePopup.ctaPage) {
-                      setCurrentPage(sitePopup.ctaPage);
-                    }
-                  }}
-                  className="smooth-btn w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-bold text-sm shadow-lg"
-                >
-                  {sitePopup.ctaText || 'ไปหน้าร้านค้า'} →
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const todayKey = new Date().toISOString().slice(0, 10);
-                    try { localStorage.setItem('dismissedPopupDate', todayKey); } catch (e) {}
-                    setShowSitePopup(false);
-                  }}
-                  className="text-[11px] text-gray-500 hover:text-gray-300 py-1.5 transition-colors"
-                >
-                  ไม่ต้องแสดงอีกในวันนี้
-                </button>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* 🎬 หน้าต่างรายละเอียดสินค้า + สลับดูคลิปรีวิว YouTube (Black & Gold Luxury) */}
       {detailProduct && (() => {
