@@ -448,6 +448,7 @@ useEffect(() => {
   const [announcements, setAnnouncements] = useState([]);
   const [promoCodeInput, setPromoCodeInput] = useState('');
   const [searchTerm, setSearchTerm] = useState(''); // 🔥 เพิ่ม State สำหรับเก็บคำค้นหา
+  const [shopSort, setShopSort] = useState('recommended'); // recommended | popular | price_asc | price_desc
   
   const STORE_LINKS = {
     discord: "https://discord.gg/TApFSKWtYK",
@@ -2120,7 +2121,19 @@ const confirmRentalPurchase = async () => {
   const ITEMS_PER_PAGE = 9;
   const shopFilteredSorted = filteredProducts
     .filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()))
-    .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
+    .sort((a, b) => {
+      if (shopSort === 'popular') {
+        const diff = (Number(b.soldCount) || 0) - (Number(a.soldCount) || 0);
+        return diff !== 0 ? diff : (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0);
+      }
+      if (shopSort === 'price_asc') {
+        return (Number(a.price) || 0) - (Number(b.price) || 0);
+      }
+      if (shopSort === 'price_desc') {
+        return (Number(b.price) || 0) - (Number(a.price) || 0);
+      }
+      return (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0);
+    });
   const totalShopPages = Math.max(1, Math.ceil(shopFilteredSorted.length / ITEMS_PER_PAGE));
   const safeShopPage = Math.min(shopPage, totalShopPages);
   const paginatedShopProducts = shopFilteredSorted.slice(
@@ -2607,24 +2620,38 @@ const confirmRentalPurchase = async () => {
                   </div>
                 </div>
 
-                {/* Search Input */}
-                <div className="relative w-full md:w-80">
-                  <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-yellow-400/80 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="ค้นหาชื่อเกม หรือสินค้า..."
-                    value={searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); setShopPage(1); }}
-                    className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500/60 text-white text-xs sm:text-sm pl-10 pr-9 py-2.5 rounded-full focus:outline-none transition-all placeholder-gray-500"
-                  />
-                  {searchTerm && (
-                    <button
-                      onClick={() => { setSearchTerm(''); setShopPage(1); }}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs"
-                    >
-                      ✕
-                    </button>
-                  )}
+                {/* Search & Sort Controls */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+                  <div className="relative w-full sm:w-64 md:w-72">
+                    <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-yellow-400/80 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="ค้นหาชื่อเกม หรือสินค้า..."
+                      value={searchTerm}
+                      onChange={(e) => { setSearchTerm(e.target.value); setShopPage(1); }}
+                      className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500/60 text-white text-xs sm:text-sm pl-10 pr-9 py-2.5 rounded-full focus:outline-none transition-all placeholder-gray-500"
+                    />
+                    {searchTerm && (
+                      <button
+                        onClick={() => { setSearchTerm(''); setShopPage(1); }}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <select
+                    aria-label="เรียงลำดับสินค้า"
+                    value={shopSort}
+                    onChange={(e) => { setShopSort(e.target.value); setShopPage(1); }}
+                    className="bg-[#0b0a07] border border-white/10 focus:border-yellow-500/60 text-gray-200 text-xs sm:text-sm px-4 py-2.5 rounded-full focus:outline-none transition-all cursor-pointer shrink-0"
+                  >
+                    <option value="recommended" className="bg-[#0d0d12] text-white">เรียง: แนะนำ</option>
+                    <option value="popular" className="bg-[#0d0d12] text-white">เรียง: ยอดนิยม (ขายดี)</option>
+                    <option value="price_asc" className="bg-[#0d0d12] text-white">เรียง: ราคาต่ำ → สูง</option>
+                    <option value="price_desc" className="bg-[#0d0d12] text-white">เรียง: ราคาสูง → ต่ำ</option>
+                  </select>
                 </div>
               </div>
 
