@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   LogOut, Wallet, ShoppingBag, User, 
   AlertCircle, CheckCircle, Clock, Key, Download, ArrowRight, 
@@ -23,118 +23,26 @@ socket.on('connect_error', (err) => {
   console.error('🔴 Socket.IO Connection Error:', err.message);
 });
 
-const ParticlesBackground = () => {
-  const canvasRef = useRef(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    let particlesArray;
-    let animationFrameId;
-
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-
-    let mouse = { x: null, y: null, radius: 150 };
-
-    window.addEventListener('mousemove', (event) => {
-      mouse.x = event.x;
-      mouse.y = event.y;
-    });
-
-    window.addEventListener('resize', () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      init();
-    });
-
-    class Particle {
-      constructor(x, y, directionX, directionY, size) {
-        this.x = x;
-        this.y = y;
-        this.directionX = directionX;
-        this.directionY = directionY;
-        this.size = size;
-      }
-      draw() {
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
-        ctx.fillStyle = 'rgba(212, 175, 55, 0.6)';
-        ctx.fill();
-      }
-      update() {
-        if (this.x > canvas.width || this.x < 0) this.directionX = -this.directionX;
-        if (this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
-        this.x += this.directionX;
-        this.y += this.directionY;
-        this.draw();
-      }
-    }
-
-    function init() {
-      particlesArray = [];
-      let numberOfParticles = (canvas.height * canvas.width) / 10000;
-      for (let i = 0; i < numberOfParticles; i++) {
-        let size = (Math.random() * 2) + 1;
-        let x = (Math.random() * ((window.innerWidth - size * 2) - (size * 2)) + size * 2);
-        let y = (Math.random() * ((window.innerHeight - size * 2) - (size * 2)) + size * 2);
-        let directionX = (Math.random() * 0.4) - 0.2; 
-        let directionY = (Math.random() * 0.4) - 0.2;
-        particlesArray.push(new Particle(x, y, directionX, directionY, size));
-      }
-    }
-
-    function animate() {
-      animationFrameId = requestAnimationFrame(animate);
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      for (let i = 0; i < particlesArray.length; i++) {
-        particlesArray[i].update();
-      }
-      connect();
-    }
-
-    function connect() {
-      for (let a = 0; a < particlesArray.length; a++) {
-        if (mouse.x != null) {
-          let dxMouse = particlesArray[a].x - mouse.x;
-          let dyMouse = particlesArray[a].y - mouse.y;
-          let distanceMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
-          if (distanceMouse < mouse.radius) {
-            ctx.strokeStyle = `rgba(212, 175, 55, ${1 - distanceMouse / mouse.radius})`;
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.stroke();
-          }
-        }
-        for (let b = a; b < particlesArray.length; b++) {
-          let distance = ((particlesArray[a].x - particlesArray[b].x) * (particlesArray[a].x - particlesArray[b].x)) + 
-                         ((particlesArray[a].y - particlesArray[b].y) * (particlesArray[a].y - particlesArray[b].y));
-          if (distance < (canvas.width / 10) * (canvas.height / 10)) {
-            let opacityValue = 1 - (distance / 15000);
-            ctx.strokeStyle = `rgba(212, 175, 55, ${opacityValue * 0.3})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
-            ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
-            ctx.stroke();
-          }
-        }
-      }
-    }
-
-    init();
-    animate();
-
-    return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', init);
-    };
-  }, []);
-
-  return <canvas ref={canvasRef} className="fixed top-0 left-0 w-full h-full z-[-1] pointer-events-none" style={{background: 'linear-gradient(to bottom, #050508, #0a0a0f)'}} />;
-};
+const ParticlesBackground = () => (
+  <div className="fixed inset-0 z-[-1] pointer-events-none overflow-hidden bg-[#060608]">
+    <div
+      className="absolute inset-0"
+      style={{
+        background:
+          'radial-gradient(ellipse 68% 42% at 50% -8%, rgba(212, 175, 55, 0.11), transparent 72%), radial-gradient(ellipse 40% 35% at 88% 85%, rgba(212, 175, 55, 0.05), transparent 70%)'
+      }}
+    />
+    <div
+      className="absolute inset-0 opacity-45"
+      style={{
+        backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px)',
+        backgroundSize: '28px 28px',
+        WebkitMaskImage: 'radial-gradient(ellipse 80% 65% at 50% 25%, black 20%, transparent 100%)',
+        maskImage: 'radial-gradient(ellipse 80% 65% at 50% 25%, black 20%, transparent 100%)'
+      }}
+    />
+  </div>
+);
 
 // ⏱️ ระบบกล่องนับเวลาถอยหลัง (หลอดเวลาลดลงแบบ Real-time)
 const RentalTimer = ({ startAt, expiresAt }) => {
@@ -1703,38 +1611,59 @@ const confirmRentalPurchase = async () => {
     .font-poppins, h1, .eng-num { font-family: 'Plus Jakarta Sans', 'Prompt', sans-serif; font-variant-numeric: tabular-nums; }
     .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
 
-    /* Ambient edge glows like gummyx.store */
+    /* Clean Obsidian Ambient Surface */
     .ambient-bg {
-      background:
-        radial-gradient(ellipse 45% 40% at 0% 15%, rgba(212, 175, 55, 0.14), transparent 70%),
-        radial-gradient(ellipse 45% 40% at 100% 25%, rgba(245, 158, 11, 0.10), transparent 70%),
-        radial-gradient(ellipse 50% 40% at 50% 95%, rgba(212, 175, 55, 0.10), transparent 70%),
-        #040406;
+      background: #060608;
     }
 
     .brand-gradient-text {
-      background: linear-gradient(90deg, #fef08a 0%, #f5c542 40%, #d4af37 75%, #b45309 100%);
+      background: linear-gradient(180deg, #fef3c7 0%, #f5c542 55%, #c9961a 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
-    .logo-glitch { position: relative; display: inline-flex; align-items: center; transition: all 0.3s ease; }
-    .logo-glitch:hover { filter: drop-shadow(0 0 18px rgba(212, 175, 55, 0.55)); transform: scale(1.02); }
+    .logo-glitch { position: relative; display: inline-flex; align-items: center; transition: all 0.25s ease; }
+    .logo-glitch:hover { filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.35)); }
     .logo-shine {
-      background: linear-gradient(120deg, #fff 20%, #fde047 45%, #d4af37 68%, #f59e0b 85%, #fff 100%);
+      background: linear-gradient(120deg, #f8fafc 20%, #f5d061 50%, #d4af37 72%, #f8fafc 100%);
       background-size: 200% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      animation: shine 4s linear infinite;
+      animation: shine 6s linear infinite;
     }
     @keyframes shine { to { background-position: 200% center; } }
 
+    /* Unified Luxury Button System (Matte Champagne Gold & Obsidian) */
+    .btn-soc-primary {
+      background: linear-gradient(180deg, #caa02a 0%, #a57d16 100%);
+      color: #ffffff;
+      border: 1px solid rgba(245, 208, 100, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.28), 0 2px 10px rgba(0, 0, 0, 0.42);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.2s ease;
+    }
+    .btn-soc-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #d7ad34 0%, #b58a1d 100%);
+      border-color: rgba(250, 220, 120, 0.6);
+      box-shadow: inset 0 1px 0 rgba(255, 252, 230, 0.34), 0 6px 18px rgba(0, 0, 0, 0.5);
+      transform: translateY(-1px);
+    }
+    .btn-soc-primary:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .btn-soc-pill-active {
+      background: rgba(212, 175, 55, 0.14);
+      color: #f5d061;
+      border: 1px solid rgba(245, 208, 97, 0.55);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.14);
+      font-weight: 700;
+    }
+
     .glass-panel {
-      background: rgba(11, 11, 16, 0.78);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      box-shadow: 0 10px 35px 0 rgba(0, 0, 0, 0.45);
+      background: rgba(13, 13, 18, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      box-shadow: 0 8px 28px 0 rgba(0, 0, 0, 0.45);
     }
 
     /* Floating Capsule Navbar */
@@ -1769,9 +1698,9 @@ const confirmRentalPurchase = async () => {
     .gummy-nav-item.is-active {
       color: #fff;
       font-weight: 700;
-      background: linear-gradient(135deg, rgba(212, 175, 55, 0.20), rgba(245, 158, 11, 0.12));
-      border: 1px solid rgba(212, 175, 55, 0.38);
-      box-shadow: 0 0 16px rgba(212, 175, 55, 0.22);
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.12);
     }
     .gummy-nav-item.is-active svg {
       color: #f5c542;
@@ -1785,11 +1714,11 @@ const confirmRentalPurchase = async () => {
     }
     .rank1-hero-glow {
       position: absolute;
-      inset: -12px;
+      inset: -10px;
       border-radius: 32px;
-      background: linear-gradient(90deg, rgba(212, 175, 55, 0.28), rgba(245, 197, 66, 0.22), rgba(180, 83, 9, 0.26));
-      filter: blur(28px);
-      opacity: 0.55;
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.22), rgba(245, 197, 66, 0.14), rgba(212, 175, 55, 0.2));
+      filter: blur(26px);
+      opacity: 0.24;
       z-index: 0;
       pointer-events: none;
     }
@@ -1839,11 +1768,11 @@ const confirmRentalPurchase = async () => {
     }
     .mascot-bob { animation: mascotBob 3.2s ease-in-out infinite; }
 
-    .smooth-hover { transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1); }
+    .smooth-hover { transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); }
     .smooth-hover:hover {
-      transform: translateY(-4px);
-      border-color: rgba(212, 175, 55, 0.45);
-      box-shadow: 0 18px 38px -12px rgba(212, 175, 55, 0.22);
+      transform: translateY(-3px);
+      border-color: rgba(245, 208, 97, 0.34);
+      box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.7);
     }
     .smooth-btn { transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1); }
     .smooth-btn:hover { transform: translateY(-2px); }
@@ -2006,7 +1935,7 @@ const confirmRentalPurchase = async () => {
                   setLoading(false);
                 }} 
                 disabled={loading} 
-                className="smooth-btn w-full mt-2 py-4 bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-bold text-base rounded-xl shadow-[0_0_15px_rgba(212,175,55,0.3)] disabled:opacity-50"
+                className="btn-soc-primary w-full mt-2 py-4 font-bold text-base rounded-xl disabled:opacity-50"
               >
                 {loading ? 'กำลังส่งคำขอ...' : 'ส่งคำขอรีเซ็ตรหัสผ่านถึงแอดมิน'}
               </button>
@@ -2016,7 +1945,7 @@ const confirmRentalPurchase = async () => {
                 rel="noreferrer"
                 className="smooth-btn w-full py-3.5 bg-[#5865F2]/20 border border-[#5865F2]/50 text-[#7289da] hover:bg-[#5865F2] hover:text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors"
               >
-                💬 ทัก Discord เพื่อรับรหัสผ่านใหม่
+                <MessageSquare size={16} /> ทัก Discord เพื่อรับรหัสผ่านใหม่
               </a>
               <button onClick={() => setAuthMode('login')} className="w-full mt-2 text-gray-500 text-sm hover:text-white transition-colors">
                 ← กลับไปหน้าเข้าสู่ระบบ
@@ -2067,7 +1996,7 @@ const confirmRentalPurchase = async () => {
                   setLoading(false);
                 }} 
                 disabled={loading} 
-                className="smooth-btn w-full mt-2 py-4 bg-gradient-to-r from-yellow-400 to-yellow-600 text-black font-bold text-lg rounded-xl shadow-[0_0_15px_rgba(212,175,55,0.3)] disabled:opacity-50"
+                className="btn-soc-primary w-full mt-2 py-4 font-bold text-lg rounded-xl disabled:opacity-50"
               >
                 {loading ? 'กำลังเปลี่ยนรหัส...' : 'ยืนยันรหัสผ่านใหม่'}
               </button>
@@ -2122,7 +2051,7 @@ const confirmRentalPurchase = async () => {
               <button 
                 type="submit" 
                 disabled={loading} 
-                className="smooth-btn w-full mt-6 py-3.5 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 font-bold text-base sm:text-lg rounded-xl shadow-[0_6px_24px_rgba(212,175,55,0.28)] disabled:opacity-50"
+                className="btn-soc-primary w-full mt-6 py-3.5 font-bold text-base sm:text-lg rounded-xl disabled:opacity-50"
               >
                 {loading ? 'กำลังประมวลผล...' : (authMode === 'signup' ? 'ยืนยันสมัครสมาชิก' : 'เข้าสู่ระบบ')}
               </button>
@@ -2206,10 +2135,10 @@ const confirmRentalPurchase = async () => {
   };
 
   const cardThemeColors = [
-    { btn: 'from-amber-500 via-yellow-600 to-amber-700 shadow-amber-600/30 text-white border border-yellow-300/25', pill: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/35', border: 'hover:border-yellow-500/55' },
-    { btn: 'from-yellow-600 via-amber-600 to-amber-700 shadow-amber-600/30 text-white border border-yellow-300/25', pill: 'bg-amber-500/15 text-amber-300 border-amber-500/35', border: 'hover:border-amber-400/55' },
-    { btn: 'from-amber-500 via-amber-600 to-yellow-700 shadow-amber-600/30 text-white border border-yellow-300/25', pill: 'bg-yellow-400/15 text-yellow-300 border-yellow-400/35', border: 'hover:border-yellow-400/55' },
-    { btn: 'from-amber-600 via-yellow-600 to-amber-800 shadow-amber-600/30 text-white border border-yellow-300/25', pill: 'bg-amber-500/15 text-amber-400 border-amber-500/35', border: 'hover:border-amber-500/55' }
+    { btn: 'btn-soc-primary', pill: 'bg-yellow-500/10 text-yellow-300 border-yellow-500/25', border: 'hover:border-yellow-500/40' },
+    { btn: 'btn-soc-primary', pill: 'bg-yellow-500/10 text-yellow-300 border-yellow-500/25', border: 'hover:border-yellow-500/40' },
+    { btn: 'btn-soc-primary', pill: 'bg-yellow-500/10 text-yellow-300 border-yellow-500/25', border: 'hover:border-yellow-500/40' },
+    { btn: 'btn-soc-primary', pill: 'bg-yellow-500/10 text-yellow-300 border-yellow-500/25', border: 'hover:border-yellow-500/40' }
   ];
 
   return (
@@ -2274,9 +2203,9 @@ const confirmRentalPurchase = async () => {
                 </button>
                 <button
                   onClick={() => { setIsGuest(false); setAuthMode('signup'); setCurrentPage('auth'); }}
-                  className="smooth-btn px-2.5 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black text-[11px] sm:text-xs md:text-sm font-bold shadow-[0_0_20px_rgba(212,175,55,0.35)] whitespace-nowrap"
+                  className="btn-soc-primary px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs md:text-sm font-bold whitespace-nowrap"
                 >
-                  สมัคร
+                  สมัครสมาชิก
                 </button>
               </>
             ) : (
@@ -2562,7 +2491,7 @@ const confirmRentalPurchase = async () => {
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); openProductDetail(product); }}
-                            className="soc-hover-cta px-5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-200/50 text-xs font-bold shadow-[0_6px_24px_rgba(245,197,66,0.45)] flex items-center gap-1.5"
+                            className="soc-hover-cta btn-soc-primary px-5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5"
                           >
                             <span>ดูรายละเอียด</span>
                             <ArrowRight size={13} />
@@ -2609,7 +2538,7 @@ const confirmRentalPurchase = async () => {
                               handleBuy(product);
                             }
                           }}
-                          className={`smooth-btn w-full py-2.5 rounded-xl bg-gradient-to-r ${theme.btn} font-bold text-sm shadow-lg`}
+                          className={`${theme.btn} w-full py-2.5 rounded-xl font-bold text-sm`}
                         >
                           สั่งซื้อสินค้า
                         </button>
@@ -2629,7 +2558,7 @@ const confirmRentalPurchase = async () => {
                 <p className="text-sm text-gray-400">เลือกซื้อสินค้าคุณภาพจาก SOCIETY×SHOP ได้ทันทีตลอด 24 ชั่วโมง</p>
                 <button
                   onClick={() => setCurrentPage('shop')}
-                  className="smooth-btn inline-flex items-center gap-2 px-7 py-3 rounded-full bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black font-bold text-sm shadow-[0_0_25px_rgba(212,175,55,0.4)]"
+                  className="btn-soc-primary inline-flex items-center gap-2 px-7 py-3 rounded-full font-bold text-sm"
                 >
                   เข้าร้านค้าเลย <ArrowRight size={16} />
                 </button>
@@ -2647,7 +2576,7 @@ const confirmRentalPurchase = async () => {
                 {announcements.map((item) => (
                   <div key={item._id} className="glass-panel border border-yellow-500/30 bg-yellow-500/[0.06] px-4 sm:px-6 py-3.5 rounded-2xl flex items-center justify-between gap-3 fade-in">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-yellow-400 text-lg shrink-0">📢</span>
+                      <div className="w-7 h-7 rounded-lg bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-400 shrink-0"><AlertCircle size={15} /></div>
                       <p className="text-gray-200 text-xs sm:text-sm md:text-base font-medium truncate">{item.message}</p>
                     </div>
                     <span className="text-[11px] text-gray-500 whitespace-nowrap font-mono-num">{new Date(item.createdAt).toLocaleDateString('th-TH')}</span>
@@ -2707,8 +2636,8 @@ const confirmRentalPurchase = async () => {
                     onClick={() => { setSelectedCategory(cat); setShopPage(1); }}
                     className={`smooth-btn px-4 py-2 rounded-full text-xs sm:text-sm whitespace-nowrap transition-all ${
                       selectedCategory === cat
-                        ? 'bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black font-bold shadow-[0_0_18px_rgba(212,175,55,0.35)]'
-                        : 'bg-[#0d0c09] text-gray-300 hover:text-yellow-300 border border-white/10 hover:border-yellow-500/40'
+                        ? 'btn-soc-pill-active'
+                        : 'bg-[#0d0d12] text-gray-400 hover:text-white border border-white/10 hover:border-white/25'
                     }`}
                   >
                     {cat}
@@ -2806,7 +2735,7 @@ const confirmRentalPurchase = async () => {
                             <button
                               type="button"
                               onClick={(e) => { e.stopPropagation(); openProductDetail(product); }}
-                              className="soc-hover-cta px-5 py-2 rounded-full bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-200/50 text-xs font-bold shadow-[0_6px_24px_rgba(245,197,66,0.45)] flex items-center gap-1.5"
+                              className="soc-hover-cta btn-soc-primary px-5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5"
                             >
                               <span>ดูรายละเอียด</span>
                               <ArrowRight size={13} />
@@ -2892,10 +2821,10 @@ const confirmRentalPurchase = async () => {
                       <button
                         onClick={() => handleBuy(product)}
                         disabled={product.stock === 0}
-                        className={`smooth-btn w-full py-2.5 rounded-xl font-bold text-sm tracking-wide transition-all ${
+                        className={`w-full py-2.5 rounded-xl font-bold text-sm tracking-wide transition-all ${
                           product.stock === 0
                             ? 'bg-white/5 text-gray-500 border border-white/5 cursor-not-allowed'
-                            : 'bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 shadow-[0_6px_20px_rgba(217,119,6,0.3)] hover:brightness-110'
+                            : 'btn-soc-primary'
                         }`}
                       >
                         {product.stock === 0 ? 'สินค้าหมด' : 'สั่งซื้อสินค้า'}
@@ -2947,7 +2876,7 @@ const confirmRentalPurchase = async () => {
                           onClick={() => goToShopPage(item)}
                           className={`smooth-btn min-w-[38px] h-[38px] px-3 rounded-xl text-xs sm:text-sm font-bold font-mono-num transition-all ${
                             safeShopPage === item
-                              ? 'bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 text-black shadow-[0_0_16px_rgba(212,175,55,0.4)]'
+                              ? 'btn-soc-pill-active'
                               : 'glass-panel border border-white/10 text-gray-300 hover:border-yellow-500/40 hover:text-yellow-400'
                           }`}
                         >
@@ -3171,7 +3100,7 @@ const confirmRentalPurchase = async () => {
                     <button
                       onClick={handleGenerateQR}
                       disabled={loading || !refillAmount}
-                      className="smooth-btn w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 font-bold text-sm sm:text-base shadow-[0_8px_24px_rgba(217,119,6,0.3)] hover:brightness-110 disabled:opacity-45 disabled:shadow-none"
+                      className="btn-soc-primary w-full py-4 rounded-xl font-bold text-sm sm:text-base disabled:opacity-45"
                     >
                       {loading ? 'กำลังสร้าง QR Code...' : 'สร้าง QR Code เพื่อชำระเงิน →'}
                     </button>
@@ -3206,7 +3135,7 @@ const confirmRentalPurchase = async () => {
                           <img src={slipPreview} className="mx-auto max-h-44 object-contain rounded-xl border border-yellow-500/30" alt="Slip Preview" />
                         ) : (
                           <div>
-                            <div className="w-12 h-12 rounded-2xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-2xl mx-auto mb-2.5">📸</div>
+                            <div className="w-12 h-12 rounded-2xl bg-yellow-500/10 border border-yellow-500/25 flex items-center justify-center text-yellow-400 mx-auto mb-2.5"><Download size={22} /></div>
                             <p className="text-white font-bold text-sm">แตะเพื่อเลือกรูปสลิป</p>
                             <p className="text-gray-400 text-xs mt-1">ต้องเป็นสลิปยอด ฿{expectedAmount} เท่านั้น</p>
                           </div>
@@ -3216,7 +3145,7 @@ const confirmRentalPurchase = async () => {
                       <button
                         onClick={submitSlip}
                         disabled={!slipImage || loading}
-                        className="smooth-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 font-bold text-sm shadow-[0_6px_20px_rgba(217,119,6,0.3)] disabled:opacity-45 disabled:shadow-none"
+                        className="btn-soc-primary w-full py-3.5 rounded-xl font-bold text-sm disabled:opacity-45"
                       >
                         {loading ? 'กำลังตรวจสอบสลิป...' : 'ยืนยันและตรวจสอบสลิป'}
                       </button>
@@ -3294,7 +3223,7 @@ const confirmRentalPurchase = async () => {
                 {/* 🎁 Promo Code Card */}
                 <div className="glass-panel border border-yellow-500/20 rounded-2xl sm:rounded-3xl p-5 sm:p-6 space-y-3.5">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-sm">🎁</div>
+                    <div className="w-8 h-8 rounded-xl bg-yellow-500/10 border border-yellow-500/25 flex items-center justify-center text-yellow-400"><Gift size={16} /></div>
                     <div>
                       <h3 className="text-base font-bold text-white leading-tight">แลกโค้ดโบนัส &amp; โค้ดส่วนลด (%)</h3>
                       <p className="text-[11px] text-gray-400">ใส่ได้ทั้งโค้ดรับเครดิตฟรี และโค้ดส่วนลดสินค้า (%) ที่จะหักให้อัตโนมัติตอนสั่งซื้อ</p>
@@ -3311,7 +3240,7 @@ const confirmRentalPurchase = async () => {
                     <button
                       onClick={handleRedeemPromoCode}
                       disabled={loading || !promoCodeInput}
-                      className="smooth-btn bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white border border-yellow-300/25 font-bold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md disabled:opacity-45 whitespace-nowrap"
+                      className="btn-soc-primary font-bold text-xs sm:text-sm px-5 py-3 rounded-xl disabled:opacity-45 whitespace-nowrap"
                     >
                       {loading ? 'รอสักครู่...' : 'ใช้โค้ด'}
                     </button>
@@ -3319,8 +3248,8 @@ const confirmRentalPurchase = async () => {
                   {savedCoupon && (
                     <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-yellow-300 truncate">
-                          🎟️ เก็บโค้ดส่วนลด <span className="font-mono">{savedCoupon.code}</span> ({savedCoupon.discountType === 'percent' ? `ลด ${savedCoupon.discountValue}%` : `ลด ฿${savedCoupon.discountValue}`}) ไว้แล้ว
+                        <p className="text-xs font-bold text-yellow-300 truncate flex items-center gap-1.5">
+                          <Sparkles size={13} className="shrink-0" /> เก็บโค้ดส่วนลด <span className="font-mono">{savedCoupon.code}</span> ({savedCoupon.discountType === 'percent' ? `ลด ${savedCoupon.discountValue}%` : `ลด ฿${savedCoupon.discountValue}`}) ไว้แล้ว
                         </p>
                         <p className="text-[10px] text-gray-400 mt-0.5">
                           ลดอัตโนมัติตอนกดซื้อสินค้าร้าน (ไม่รวม Steam) • หมดเขต {new Date(savedCoupon.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
@@ -3433,7 +3362,7 @@ const confirmRentalPurchase = async () => {
                   <p className="text-xs sm:text-sm text-gray-400 mb-6">เลือกชมสินค้าในร้านและรับสินค้าอัตโนมัติทันทีหลังชำระเงิน</p>
                   <button
                     onClick={() => setCurrentPage('shop')}
-                    className="smooth-btn inline-flex items-center gap-2 bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 px-7 py-3 rounded-xl font-bold text-sm shadow-[0_6px_22px_rgba(212,175,55,0.28)]"
+                    className="btn-soc-primary inline-flex items-center gap-2 px-7 py-3 rounded-xl font-bold text-sm"
                   >
                     ไปเลือกซื้อสินค้า <ArrowRight size={16} />
                   </button>
@@ -3794,8 +3723,8 @@ const confirmRentalPurchase = async () => {
                         {user.tag && <span className="text-gray-500 text-base font-bold ml-1 eng-num">#{user.tag}</span>}
                       </h3>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span className="bg-yellow-500/10 text-yellow-400 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-yellow-500/25">
-                          {user.isAdmin ? '👑 ผู้ดูแลระบบ' : 'สมาชิกระบบ'}
+                        <span className="bg-yellow-500/10 text-yellow-400 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-yellow-500/25 inline-flex items-center gap-1">
+                          {user.isAdmin ? <><ShieldCheck size={12} /> ผู้ดูแลระบบ</> : 'สมาชิกระบบ'}
                         </span>
                         {user.discordId && (
                           <span className="bg-[#5865F2]/15 text-[#99aab5] text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-[#5865F2]/40">
@@ -3814,7 +3743,7 @@ const confirmRentalPurchase = async () => {
                     </div>
                     <button
                       onClick={() => { setCurrentPage('refill'); loadRefillHistory(); }}
-                      className="smooth-btn bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:from-amber-400 hover:via-yellow-500 hover:to-amber-600 text-white border border-yellow-300/25 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg shrink-0"
+                      className="btn-soc-primary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shrink-0"
                     >
                       + เติมเงิน
                     </button>
