@@ -1793,7 +1793,6 @@ const confirmRentalPurchase = async () => {
       backdrop-filter: blur(16px);
       border-radius: 9999px;
       padding: 5px;
-      display: flex;
       align-items: center;
       gap: 4px;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
@@ -2274,7 +2273,7 @@ const confirmRentalPurchase = async () => {
   ];
 
   return (
-    <div className="min-h-screen ambient-bg relative overflow-x-hidden flex flex-col pb-24 lg:pb-0">
+    <div className="min-h-screen ambient-bg relative overflow-x-hidden flex flex-col pb-24 xl:pb-0">
       <style>{globalStyles}</style>
       <ParticlesBackground />
 
@@ -2293,7 +2292,7 @@ const confirmRentalPurchase = async () => {
           </div>
 
           {/* Center: Floating Capsule Navigation (Desktop) */}
-          <nav className="hidden lg:flex gummy-nav-capsule">
+          <nav className="hidden xl:flex gummy-nav-capsule">
             <button onClick={() => setCurrentPage('landing')} className={`gummy-nav-item ${currentPage === 'landing' ? 'is-active' : ''}`}>
               <Home size={15} /> หน้าหลัก
             </button>
@@ -2366,7 +2365,7 @@ const confirmRentalPurchase = async () => {
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 sm:p-2.5 rounded-full bg-white/5 border border-white/10 text-white"
+              className="xl:hidden p-2 sm:p-2.5 rounded-full bg-white/5 border border-white/10 text-white"
             >
               {mobileMenuOpen ? <X size={17} /> : <Menu size={17} />}
             </button>
@@ -2375,7 +2374,7 @@ const confirmRentalPurchase = async () => {
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-white/10 px-4 py-3 flex flex-wrap gap-2">
+          <div className="xl:hidden bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-white/10 px-4 py-3 flex flex-wrap gap-2">
             <button onClick={() => { setCurrentPage('landing'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'landing' ? 'active' : ''}`}>หน้าหลัก</button>
             <button onClick={() => { setCurrentPage('shop'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'shop' ? 'active' : ''}`}>ร้านค้า</button>
             {!activeIsGuest && (
@@ -5742,7 +5741,7 @@ const confirmRentalPurchase = async () => {
       </footer>
 
       {/* 📱 Mobile Fixed Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-[#0a0a10]/95 backdrop-blur-xl border-t border-white/10 px-1.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around">
+      <nav className="xl:hidden fixed bottom-0 inset-x-0 z-50 bg-[#0a0a10]/95 backdrop-blur-xl border-t border-white/10 px-1.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around">
         <button onClick={() => setCurrentPage('landing')} className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold ${currentPage === 'landing' ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-400'}`}>
           <Home size={18} /> หน้าหลัก
         </button>
@@ -5762,7 +5761,7 @@ const confirmRentalPurchase = async () => {
 
       {/* 🔥 Floating Bottom-Right HOTSALE Widget (สไตล์ Gummyx.store) */}
       {showHotsale && currentHotsale && currentPage === 'landing' && (
-        <div className="hidden md:block fixed bottom-5 right-5 z-40 w-[210px] bg-[#0c0c14]/95 backdrop-blur-xl border border-yellow-500/35 rounded-2xl p-3 shadow-[0_10px_35px_rgba(212,175,55,0.22)] fade-in">
+        <div className="hidden md:block fixed bottom-20 xl:bottom-5 right-5 z-40 w-[210px] bg-[#0c0c14]/95 backdrop-blur-xl border border-yellow-500/35 rounded-2xl p-3 shadow-[0_10px_35px_rgba(212,175,55,0.22)] fade-in">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] font-black bg-gradient-to-r from-yellow-400 to-amber-500 text-black px-2.5 py-0.5 rounded-full">
               ♥ HOTSALE
