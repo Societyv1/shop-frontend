@@ -142,6 +142,127 @@ const extractYouTubeId = (rawUrl) => {
   return null;
 };
 
+const clampNum = (val, min, max, fallback) => {
+  const n = parseFloat(val);
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+};
+
+const getImageFrameStyle = (item) => {
+  const x = clampNum(item?.imagePosX, 0, 100, 50);
+  const y = clampNum(item?.imagePosY, 0, 100, 50);
+  const zoom = clampNum(item?.imageZoom, 1, 2.5, 1);
+  return {
+    objectPosition: `${x}% ${y}%`,
+    transformOrigin: `${x}% ${y}%`,
+    ...(zoom > 1 ? { transform: `scale(${zoom})` } : {})
+  };
+};
+
+const ImagePositionPicker = ({ src, posX = 50, posY = 50, zoom = 1, aspectClass = 'aspect-[16/9]', label = 'ลากรูปเพื่อจัดมุม', onChange }) => {
+  const dragRef = React.useRef(null);
+  const safeX = clampNum(posX, 0, 100, 50);
+  const safeY = clampNum(posY, 0, 100, 50);
+  const safeZoom = clampNum(zoom, 1, 2.5, 1);
+
+  const handlePointerDown = (e) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: safeX, origY: safeY };
+  };
+
+  const handlePointerMove = (e) => {
+    if (!dragRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    const nextX = Math.round(clampNum(dragRef.current.origX - (dx / rect.width) * 100, 0, 100, 50) * 10) / 10;
+    const nextY = Math.round(clampNum(dragRef.current.origY - (dy / rect.height) * 100, 0, 100, 50) * 10) / 10;
+    onChange({ imagePosX: nextX, imagePosY: nextY, imageZoom: safeZoom });
+  };
+
+  const handlePointerUp = (e) => {
+    dragRef.current = null;
+    try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch (err) {}
+  };
+
+  if (!src) return null;
+
+  return (
+    <div className="bg-[#0b0a07] border border-white/10 rounded-xl p-2.5 space-y-2.5">
+      <div className="flex items-center justify-between gap-2 text-[11px]">
+        <span className="text-yellow-300 font-bold">{label}</span>
+        <button
+          type="button"
+          onClick={() => onChange({ imagePosX: 50, imagePosY: 50, imageZoom: 1 })}
+          className="text-[10px] text-gray-400 hover:text-white px-2 py-0.5 rounded-md bg-white/5 border border-white/10 transition-colors"
+        >
+          รีเซ็ตตำแหน่ง
+        </button>
+      </div>
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        className={`relative ${aspectClass} w-full rounded-lg overflow-hidden bg-black border border-yellow-500/35 cursor-grab active:cursor-grabbing select-none touch-none`}
+      >
+        <img
+          src={src}
+          alt="position preview"
+          draggable={false}
+          onError={(e) => { e.target.style.opacity = '0.25'; }}
+          onLoad={(e) => { e.target.style.opacity = '1'; }}
+          className="w-full h-full object-cover pointer-events-none select-none"
+          style={getImageFrameStyle({ imagePosX: safeX, imagePosY: safeY, imageZoom: safeZoom })}
+        />
+        <div className="pointer-events-none absolute inset-0 border border-white/10 rounded-lg" />
+        <div className="pointer-events-none absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-black/75 border border-white/10 text-[10px] font-mono-num text-gray-200">
+          X:{Math.round(safeX)}% • Y:{Math.round(safeY)}% • {safeZoom.toFixed(1)}x
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2 items-center text-[10px] text-gray-400">
+        <label className="flex flex-col gap-0.5">
+          <span>ซ้าย-ขวา</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={safeX}
+            onChange={(e) => onChange({ imagePosX: Number(e.target.value), imagePosY: safeY, imageZoom: safeZoom })}
+            className="w-full accent-yellow-500 cursor-pointer"
+          />
+        </label>
+        <label className="flex flex-col gap-0.5">
+          <span>บน-ล่าง</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={safeY}
+            onChange={(e) => onChange({ imagePosX: safeX, imagePosY: Number(e.target.value), imageZoom: safeZoom })}
+            className="w-full accent-yellow-500 cursor-pointer"
+          />
+        </label>
+        <label className="flex flex-col gap-0.5">
+          <span>ซูม ({safeZoom.toFixed(1)}x)</span>
+          <input
+            type="range"
+            min="1"
+            max="2.5"
+            step="0.05"
+            value={safeZoom}
+            onChange={(e) => onChange({ imagePosX: safeX, imagePosY: safeY, imageZoom: Number(e.target.value) })}
+            className="w-full accent-yellow-500 cursor-pointer"
+          />
+        </label>
+      </div>
+    </div>
+  );
+};
+
 const formatLocalDateTimeInput = (d) => {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -333,6 +454,9 @@ export default function SOCIETYxSHOP() {
     title: '',
     message: '',
     imageUrl: '',
+    imagePosX: 50,
+    imagePosY: 50,
+    imageZoom: 1,
     couponCode: '',
     ctaText: 'ดูหมวดหมู่',
     ctaTarget: 'shop'
@@ -434,6 +558,9 @@ useEffect(() => {
     category: 'PUBG PC',
     badge: '',
     image: '/images/5.jpg',
+    imagePosX: 50,
+    imagePosY: 50,
+    imageZoom: 1,
     description: '',
     apiStock: '',
     isPinned: false
@@ -1046,6 +1173,9 @@ useEffect(() => {
       category: 'PUBG PC',
       badge: 'NEW',
       image: '/images/5.jpg',
+      imagePosX: 50,
+      imagePosY: 50,
+      imageZoom: 1,
       videoUrl: '',
       description: '',
       apiStock: '',
@@ -1063,6 +1193,9 @@ useEffect(() => {
       category: p.category || 'ทั่วไป',
       badge: p.badge || '',
       image: p.image || '',
+      imagePosX: clampNum(p.imagePosX, 0, 100, 50),
+      imagePosY: clampNum(p.imagePosY, 0, 100, 50),
+      imageZoom: clampNum(p.imageZoom, 1, 2.5, 1),
       videoUrl: p.videoUrl || '',
       description: p.description || '',
       apiStock: p.is499k ? String(p.apiStock || 0) : '',
@@ -1097,6 +1230,9 @@ useEffect(() => {
         category: productForm.category.trim() || 'ทั่วไป',
         badge: productForm.badge.trim(),
         image: productForm.image.trim() || '/images/5.jpg',
+        imagePosX: clampNum(productForm.imagePosX, 0, 100, 50),
+        imagePosY: clampNum(productForm.imagePosY, 0, 100, 50),
+        imageZoom: clampNum(productForm.imageZoom, 1, 2.5, 1),
         videoUrl: (productForm.videoUrl || '').trim(),
         description: productForm.description.trim(),
         isPinned: Boolean(productForm.isPinned)
@@ -2590,11 +2726,14 @@ const confirmRentalPurchase = async () => {
                         onClick={() => openProductDetail(product)}
                         className="relative aspect-[16/9] rounded-lg overflow-hidden bg-black/50 mb-2.5 border border-white/5 cursor-pointer"
                       >
-                        <img
-                          src={product.image || '/images/5.jpg'}
-                          alt={product.name}
-                          className="w-full h-full object-cover transition-all duration-500 group-hover:scale-110 group-hover:blur-[4px]"
-                        />
+                        <div className="w-full h-full transition-all duration-500 group-hover:scale-110 group-hover:blur-[4px]">
+                          <img
+                            src={product.image || '/images/5.jpg'}
+                            alt={product.name}
+                            className="w-full h-full object-cover"
+                            style={getImageFrameStyle(product)}
+                          />
+                        </div>
                         {disc && (
                           <span className="absolute top-2 right-2 z-10 px-2.5 py-1 rounded-full bg-red-600/95 border border-red-300/40 text-white text-[11px] font-black shadow-lg eng-num">
                             -{disc.discountPercent}%
@@ -2847,11 +2986,14 @@ const confirmRentalPurchase = async () => {
                           onClick={() => openProductDetail(product)}
                           className="relative aspect-[16/9] w-full mb-2.5 rounded-lg overflow-hidden bg-black/60 border border-white/5 cursor-pointer"
                         >
-                          <img
-                            src={product.image || '/images/5.jpg'}
-                            alt={product.name}
-                            className="w-full h-full object-cover transition-all duration-500 group-hover:scale-110 group-hover:blur-[4px]"
-                          />
+                          <div className="w-full h-full transition-all duration-500 group-hover:scale-110 group-hover:blur-[4px]">
+                            <img
+                              src={product.image || '/images/5.jpg'}
+                              alt={product.name}
+                              className="w-full h-full object-cover"
+                              style={getImageFrameStyle(product)}
+                            />
+                          </div>
                           {disc && (
                             <span className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-red-600/95 border border-red-300/40 text-white text-[10px] font-black shadow-lg eng-num">
                               ลด -{disc.discountPercent}%
@@ -5266,16 +5408,24 @@ const confirmRentalPurchase = async () => {
                           {/* Left: Poster Image Upload & Preview */}
                           <div className="md:col-span-4 space-y-2.5">
                             <label className="text-xs text-gray-400 block">รูปโปสเตอร์ (แนะนำ 1:1 หรือ 4:5)</label>
-                            <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#0b0a07] border border-white/10 flex items-center justify-center">
-                              {curSlide.imageUrl ? (
-                                <img src={curSlide.imageUrl} alt="Poster Preview" className="w-full h-full object-cover" />
-                              ) : (
+                            {curSlide.imageUrl ? (
+                              <ImagePositionPicker
+                                src={curSlide.imageUrl}
+                                posX={curSlide.imagePosX}
+                                posY={curSlide.imagePosY}
+                                zoom={curSlide.imageZoom}
+                                aspectClass="aspect-square"
+                                label="ลากรูปโปสเตอร์จัดมุม"
+                                onChange={(patch) => updateCurSlide(patch)}
+                              />
+                            ) : (
+                              <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#0b0a07] border border-white/10 flex items-center justify-center">
                                 <div className="text-center p-4 text-gray-500 text-xs space-y-1">
                                   <Download size={22} className="mx-auto text-yellow-400/60" />
                                   <p>ยังไม่ได้เลือกรูปโปสเตอร์</p>
                                 </div>
-                              )}
-                            </div>
+                              </div>
+                            )}
                             <label className="smooth-btn w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-yellow-500/30 text-yellow-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
                               <PlusCircle size={14} /> อัปโหลดรูปจากเครื่อง
                               <input
@@ -5575,15 +5725,15 @@ const confirmRentalPurchase = async () => {
                     </div>
 
                     {productForm.image && (
-                      <div className="flex items-center gap-3 bg-[#0b0a07] p-2.5 rounded-xl border border-white/5">
-                        <img
-                          src={productForm.image}
-                          alt="preview"
-                          onError={(e) => { e.target.style.display = 'none'; }}
-                          className="w-14 h-10 object-cover rounded-lg border border-white/10"
-                        />
-                        <span className="text-[11px] text-gray-400 truncate">พรีวิวรูปสินค้า</span>
-                      </div>
+                      <ImagePositionPicker
+                        src={productForm.image}
+                        posX={productForm.imagePosX}
+                        posY={productForm.imagePosY}
+                        zoom={productForm.imageZoom}
+                        aspectClass="aspect-[16/9]"
+                        label="ลากรูปสินค้าจัดมุม (ตามสัดส่วนหน้าร้าน)"
+                        onChange={(patch) => setProductForm({ ...productForm, ...patch })}
+                      />
                     )}
 
                     <div>
@@ -6050,6 +6200,7 @@ const confirmRentalPurchase = async () => {
                       src={slide.imageUrl}
                       alt={slide.title || 'Poster'}
                       className="w-full h-full object-cover"
+                      style={getImageFrameStyle(slide)}
                     />
                   </div>
                 ) : (
@@ -6260,6 +6411,7 @@ const confirmRentalPurchase = async () => {
                             src={detailProduct.image || '/images/5.jpg'}
                             alt={detailProduct.name}
                             className="w-full h-full object-cover"
+                            style={getImageFrameStyle(detailProduct)}
                           />
                           {disc && (
                             <span className="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-red-600/95 border border-red-300/40 text-white text-xs font-black shadow-lg eng-num">
@@ -6285,6 +6437,7 @@ const confirmRentalPurchase = async () => {
                           src={detailProduct.image || '/images/5.jpg'}
                           alt="cover"
                           className="w-12 h-10 rounded-lg object-cover border border-white/10 shrink-0"
+                          style={getImageFrameStyle(detailProduct)}
                         />
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-white truncate">รูปภาพสินค้า</p>
