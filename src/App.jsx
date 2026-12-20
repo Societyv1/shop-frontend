@@ -1066,7 +1066,11 @@ useEffect(() => {
       videoUrl: p.videoUrl || '',
       description: p.description || '',
       apiStock: p.is499k ? String(p.apiStock || 0) : '',
-      isPinned: Boolean(p.isPinned)
+      isPinned: Boolean(p.isPinned),
+      isXtraxia: Boolean(p.isXtraxia),
+      xtraxiaVariants: Array.isArray(p.xtraxiaVariants)
+        ? p.xtraxiaVariants.map(v => ({ ...v, price: v.price !== undefined ? String(v.price) : '0' }))
+        : []
     });
     setProductModalMode('edit');
   };
@@ -1099,6 +1103,12 @@ useEffect(() => {
       };
       if (productForm.apiStock !== '' && !isNaN(parseInt(productForm.apiStock, 10))) {
         payload.apiStock = parseInt(productForm.apiStock, 10);
+      }
+      if (productForm.isXtraxia && Array.isArray(productForm.xtraxiaVariants) && productForm.xtraxiaVariants.length > 0) {
+        payload.xtraxiaVariants = productForm.xtraxiaVariants.map(v => ({
+          id: v.id,
+          price: Math.max(0, parseFloat(v.price) || 0)
+        }));
       }
 
       const res = await fetch(url, {
@@ -5486,6 +5496,46 @@ const confirmRentalPurchase = async () => {
                         />
                       </div>
                     </div>
+
+                    {productForm.isXtraxia && Array.isArray(productForm.xtraxiaVariants) && productForm.xtraxiaVariants.length > 0 && (
+                      <div className="bg-[#0b0a07] border border-cyan-500/30 rounded-xl p-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <label className="text-cyan-300 text-xs font-bold">🔑 ปรับราคาแต่ละแพ็กเกจ (XTRAXIA)</label>
+                          <span className="text-[10px] text-gray-400">ล็อคราคาอัตโนมัติเมื่อบันทึก</span>
+                        </div>
+                        <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                          {productForm.xtraxiaVariants.map((v, idx) => (
+                            <div key={v.id} className="flex items-center justify-between gap-2 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5">
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-white truncate">{v.label}</p>
+                                <p className="text-[10px] text-gray-400 font-mono-num">ต้นทุน ฿{v.costPrice}</p>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="text-xs text-gray-400">฿</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="any"
+                                  value={v.price}
+                                  onChange={(e) => {
+                                    const nextVars = productForm.xtraxiaVariants.map((item, i) =>
+                                      i === idx ? { ...item, price: e.target.value } : item
+                                    );
+                                    const activeNums = nextVars
+                                      .filter(item => item.available !== false)
+                                      .map(item => parseFloat(item.price))
+                                      .filter(n => !isNaN(n) && n >= 0);
+                                    const minPrice = activeNums.length > 0 ? String(Math.min(...activeNums)) : productForm.price;
+                                    setProductForm({ ...productForm, xtraxiaVariants: nextVars, price: minPrice });
+                                  }}
+                                  className="w-24 bg-[#121218] border border-white/15 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-right text-yellow-400 font-bold font-mono-num text-xs outline-none"
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
