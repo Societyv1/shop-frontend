@@ -401,7 +401,10 @@ useEffect(() => {
   const [currentPage, setCurrentPage] = useState('landing'); 
   const [user, setUser] = useState(null);
   const [isGuest, setIsGuest] = useState(false); 
-  const [showBuyModal, setShowBuyModal] = useState(null); 
+  const [showBuyModal, setShowBuyModal] = useState(null);
+  const [selectedXtraxiaVariant, setSelectedXtraxiaVariant] = useState(null);
+  const [resettingHwidId, setResettingHwidId] = useState(null);
+  const [checkingXtraxiaId, setCheckingXtraxiaId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState(null);
   const [recentPurchase, setRecentPurchase] = useState(null);
@@ -797,10 +800,13 @@ useEffect(() => {
     } catch (err) {}
   };
 
-  const handleFulfill499k = async (orderId, orderCode) => {
+  const handleFulfill499k = async (orderId, orderCode, isXtraxia = false) => {
     setFulfillingOrderId(orderId);
     try {
-      const res = await fetch(`${API_URL}/admin/orders/${orderId}/fulfill-499k`, {
+      const endpoint = isXtraxia
+        ? `${API_URL}/admin/orders/${orderId}/fulfill-xtraxia`
+        : `${API_URL}/admin/orders/${orderId}/fulfill-499k`;
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
@@ -810,7 +816,7 @@ useEffect(() => {
         loadPending499kOrders();
         loadAdminData();
       } else {
-        showNotification(data.message || 'ส่งของ 499K ไม่สำเร็จ', 'error');
+        showNotification(data.message || `ส่งของ ${isXtraxia ? 'XTRAXIA' : '499K'} ไม่สำเร็จ`, 'error');
       }
     } catch (err) {
       showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
@@ -818,11 +824,14 @@ useEffect(() => {
     setFulfillingOrderId(null);
   };
 
-  const handleRefund499k = async (orderId, orderCode, price) => {
+  const handleRefund499k = async (orderId, orderCode, price, isXtraxia = false) => {
     if (!window.confirm(`ต้องการยกเลิกออเดอร์ #${orderCode} และคืนเงิน ฿${price} เข้ากระเป๋าลูกค้าใช่หรือไม่?`)) return;
     setFulfillingOrderId(orderId);
     try {
-      const res = await fetch(`${API_URL}/admin/orders/${orderId}/refund-499k`, {
+      const endpoint = isXtraxia
+        ? `${API_URL}/admin/orders/${orderId}/refund-xtraxia`
+        : `${API_URL}/admin/orders/${orderId}/refund-499k`;
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
@@ -838,6 +847,46 @@ useEffect(() => {
       showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
     }
     setFulfillingOrderId(null);
+  };
+
+  const handleCheckXtraxiaOrder = async (orderId) => {
+    setCheckingXtraxiaId(orderId);
+    try {
+      const res = await fetch(`${API_URL}/orders/${orderId}/check-xtraxia`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showNotification(data.message || 'อัปเดตสถานะแล้ว', data.status === 'completed' ? 'success' : 'warning');
+        loadOrders();
+      } else {
+        showNotification(data.message || 'เช็กสถานะไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+    }
+    setCheckingXtraxiaId(null);
+  };
+
+  const handleResetXtraxiaHwid = async (orderId) => {
+    if (!window.confirm('ต้องการรีเซ็ตเครื่อง (HWID) สำหรับคีย์นี้ใช่หรือไม่?')) return;
+    setResettingHwidId(orderId);
+    try {
+      const res = await fetch(`${API_URL}/orders/${orderId}/reset-hwid`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showNotification(data.message || '✓ รีเซ็ตเครื่อง (HWID) สำเร็จแล้ว!', 'success');
+      } else {
+        showNotification(data.message || 'รีเซ็ตเครื่องไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+    }
+    setResettingHwidId(null);
   };
 
   const handleApplyCoupon = async (product, overrideCode) => {
@@ -1318,10 +1367,17 @@ const handleGetSteamGuard = async (orderId) => {
 
     const isSteamProd = Boolean(
       product.is499k ||
+      product.isXtraxia ||
       product.badge === 'ไอดีเช่า' ||
       String(product.badge || '').toUpperCase().includes('STEAM') ||
       String(product.category || '').toUpperCase().includes('STEAM')
     );
+    if (product.isXtraxia && Array.isArray(product.xtraxiaVariants) && product.xtraxiaVariants.length > 0) {
+      const firstAvail = product.xtraxiaVariants.find(v => v.available !== false && (v.stock === null || v.stock === undefined || v.stock > 0)) || product.xtraxiaVariants[0];
+      setSelectedXtraxiaVariant(firstAvail || null);
+    } else {
+      setSelectedXtraxiaVariant(null);
+    }
     setAppliedCoupon(null);
     setCouponError('');
     if (!isSteamProd && savedCoupon && savedCoupon.code) {
@@ -1442,14 +1498,21 @@ const handleGetSteamGuard = async (orderId) => {
 
   const confirmPurchase = async () => {
     const product = showBuyModal;
-    const payPrice = appliedCoupon ? appliedCoupon.finalPrice : Number(product.price);
+    if (product.isXtraxia && (!selectedXtraxiaVariant || selectedXtraxiaVariant.available === false || (selectedXtraxiaVariant.stock !== null && selectedXtraxiaVariant.stock !== undefined && selectedXtraxiaVariant.stock <= 0))) {
+      showNotification('⚠ กรุณาเลือกแพ็กเกจที่พร้อมขายก่อนสั่งซื้อ', 'warning');
+      return;
+    }
+    const basePrice = product.isXtraxia && selectedXtraxiaVariant ? Number(selectedXtraxiaVariant.price) : Number(product.price);
+    const payPrice = appliedCoupon ? appliedCoupon.finalPrice : basePrice;
     if (user.balance < payPrice) {
       showNotification('⚠ ยอดเงินไม่พอ กรุณาเติมเงิน', 'warning');
       return;
     }
 
     const usedCouponCode = appliedCoupon ? appliedCoupon.code : undefined;
+    const chosenVariantId = product.isXtraxia && selectedXtraxiaVariant ? selectedXtraxiaVariant.id : undefined;
     setShowBuyModal(null);
+    setSelectedXtraxiaVariant(null);
     setAppliedCoupon(null);
     setCouponInput('');
     setCouponError('');
@@ -1466,7 +1529,8 @@ const handleGetSteamGuard = async (orderId) => {
           productId: product._id, 
           productName: product.name, 
           price: payPrice,
-          couponCode: usedCouponCode
+          couponCode: usedCouponCode,
+          variantId: chosenVariantId
         }) 
       });
   
@@ -1478,7 +1542,7 @@ const handleGetSteamGuard = async (orderId) => {
           try { localStorage.removeItem('savedDiscountCoupon'); } catch (e) {}
         }
         showNotification(
-          data.pending499k
+          (data.pending499k || data.pendingXtraxia)
             ? `⏳ ${data.message}`
             : `✓ ซื้อ ${product.name} สำเร็จ! ไปที่ประวัติเพื่อรับของ`,
           'success'
@@ -3443,7 +3507,9 @@ const confirmRentalPurchase = async () => {
                 const pName = (order.productName || '').toUpperCase();
                 let productType = 'admin_install';
 
-                if (order.licenseKey && order.licenseKey.startsWith('ID:')) {
+                if (order.isXtraxia) {
+                  productType = 'xtraxia_key';
+                } else if (order.licenseKey && order.licenseKey.startsWith('ID:')) {
                   productType = 'account_info';
                 } else if (pName.includes('CMD')) {
                   productType = 'key_and_download';
@@ -3496,6 +3562,10 @@ const confirmRentalPurchase = async () => {
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border bg-amber-500/15 text-amber-300 border-amber-500/35 animate-pulse">
                             <Clock size={12} /> กำลังเตรียมบัญชี Steam
                           </span>
+                        ) : order.status === 'pending_xtraxia' ? (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border bg-amber-500/15 text-amber-300 border-amber-500/35 animate-pulse">
+                            <Clock size={12} /> กำลังจัดเตรียมคีย์
+                          </span>
                         ) : order.status === 'refunded' ? (
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border bg-red-500/10 text-red-400 border-red-500/30">
                             <AlertCircle size={12} /> ยกเลิกและคืนเงินแล้ว
@@ -3536,6 +3606,28 @@ const confirmRentalPurchase = async () => {
                             className="smooth-btn bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 text-yellow-300 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shrink-0"
                           >
                             <RefreshCw size={14} /> เช็กสถานะ
+                          </button>
+                        </div>
+                      ) : order.status === 'pending_xtraxia' ? (
+                        <div className="bg-[#120e07] p-4 sm:p-5 rounded-xl border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400 shrink-0">
+                              <Clock size={20} className="animate-spin" />
+                            </div>
+                            <div>
+                              <p className="text-amber-300 font-bold text-sm sm:text-base">ชำระเงินสำเร็จแล้ว • กำลังจัดเตรียมคีย์สินค้าให้คุณ</p>
+                              <p className="text-gray-400 text-xs sm:text-sm mt-0.5">
+                                ระบบกำลังเตรียมคีย์หรือรอแอดมินยืนยันการจัดส่ง เมื่อพร้อมคีย์จะปรากฏในหน้านี้ทันที
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={checkingXtraxiaId === order._id}
+                            onClick={() => order.xtraxiaRef ? handleCheckXtraxiaOrder(order._id) : loadOrders()}
+                            className="smooth-btn bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 text-yellow-300 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+                          >
+                            <RefreshCw size={14} className={checkingXtraxiaId === order._id ? 'animate-spin' : ''} /> {checkingXtraxiaId === order._id ? 'กำลังเช็ก...' : 'เช็กสถานะ'}
                           </button>
                         </div>
                       ) : order.status === 'refunded' ? (
@@ -3608,6 +3700,44 @@ const confirmRentalPurchase = async () => {
                           >
                             <MessageSquare size={15} /> ติดต่อ Admin ใน Discord
                           </a>
+                        </div>
+                      )}
+
+                      {productType === 'xtraxia_key' && (
+                        <div className="bg-[#0c0d13] p-4 sm:p-5 rounded-xl border border-yellow-500/25 space-y-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <span className="text-gray-400 text-xs font-bold block mb-1.5">🔑 คีย์ลิขสิทธิ์ของคุณ (Auto Key)</span>
+                              <code className="text-yellow-300 font-bold eng-num text-sm sm:text-base md:text-lg select-all bg-yellow-500/10 border border-yellow-500/20 px-3.5 py-2 rounded-lg inline-block break-all whitespace-pre-wrap">
+                                {order.licenseKey || 'ติดต่อแอดมินเพื่อรับคีย์'}
+                              </code>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              {order.licenseKey && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(order.licenseKey || '');
+                                    showNotification('คัดลอกคีย์เรียบร้อยแล้ว!', 'success');
+                                  }}
+                                  className="smooth-btn bg-white/[0.06] hover:bg-yellow-500/15 border border-white/10 hover:border-yellow-500/35 text-white px-4 py-2 rounded-xl text-xs font-bold"
+                                >
+                                  คัดลอกคีย์
+                                </button>
+                              )}
+                              {order.licenseKey && (
+                                <button
+                                  type="button"
+                                  disabled={resettingHwidId === order._id}
+                                  onClick={() => handleResetXtraxiaHwid(order._id)}
+                                  className="smooth-btn bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/35 text-cyan-300 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                                >
+                                  <RefreshCw size={13} className={resettingHwidId === order._id ? 'animate-spin' : ''} />
+                                  {resettingHwidId === order._id ? 'กำลังรีเซ็ต...' : 'รีเซ็ตเครื่อง (HWID)'}
+                                </button>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       )}
 
@@ -4133,6 +4263,33 @@ const confirmRentalPurchase = async () => {
                   <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
                   <span>{loading ? 'กำลังซิงค์...' : 'ซิงค์ 499K'}</span>
                 </button>
+
+                <button
+                  onClick={async () => {
+                    setLoading(true);
+                    try {
+                      const res = await fetch(`${API_URL}/admin/sync-xtraxia`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                      });
+                      const data = await res.json();
+                      if (res.ok) {
+                        showNotification(`✓ ${data.message}`, 'success');
+                        loadProducts();
+                      } else {
+                        showNotification(`❌ ${data.message}`, 'error');
+                      }
+                    } catch (err) {
+                      showNotification('❌ เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'error');
+                    }
+                    setLoading(false);
+                  }}
+                  disabled={loading}
+                  className="smooth-btn flex-1 sm:flex-none bg-[#0c1418] hover:bg-cyan-600/20 text-cyan-300 border border-cyan-500/35 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                  <span>{loading ? 'กำลังซิงค์...' : 'ซิงค์ XTRAXIA'}</span>
+                </button>
               </div>
             </div>
 
@@ -4172,7 +4329,7 @@ const confirmRentalPurchase = async () => {
             {/* 🧭 Clean Admin Sub-Tabs */}
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
               {[
-                { id: 'pending499k', label: `⏳ คิวรอส่ง 499K (${pending499kOrders.length})` },
+                { id: 'pending499k', label: `⏳ คิวรอส่ง API (${pending499kOrders.length})` },
                 { id: 'history', label: `📊 ประวัติออเดอร์ & เติมเงิน` },
                 { id: 'products', label: `📦 จัดการสินค้า (${products.length})` },
                 { id: 'users', label: `👥 ผู้ใช้งาน (${adminUsers.length})` },
@@ -4199,16 +4356,16 @@ const confirmRentalPurchase = async () => {
               ))}
             </div>
 
-            {/* ==================== TAB 0: คิวรอส่ง 499K ==================== */}
+            {/* ==================== TAB 0: คิวรอส่ง API (499K / XTRAXIA) ==================== */}
             {adminTab === 'pending499k' && (
               <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-yellow-500/25 space-y-5 fade-in">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
                   <div>
                     <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-                      ⏳ คิวออเดอร์ 499K รอเติมเงินจัดส่ง
+                      ⏳ คิวออเดอร์ API รอเติมเงินจัดส่ง (499K / XTRAXIA)
                     </h3>
                     <p className="text-xs text-gray-400 mt-0.5">
-                      เติมเงินเข้าเว็บ 499K ตามยอดสีทองด้านล่าง แล้วกดปุ่ม <b className="text-yellow-400">🚀 ส่งของ 499K อัตโนมัติ</b> ระบบจะดึงไอดีส่งให้ลูกค้าทันที
+                      เติมเงินเข้าเว็บผู้ขายตามยอดสีทองด้านล่าง แล้วกดปุ่ม <b className="text-yellow-400">🚀 ส่งของอัตโนมัติ</b> ระบบจะดึงไอดี/คีย์ส่งให้ลูกค้าทันที
                     </p>
                   </div>
                   <button
@@ -4222,16 +4379,22 @@ const confirmRentalPurchase = async () => {
                 {pending499kOrders.length === 0 ? (
                   <div className="text-center py-12 text-gray-400">
                     <CheckCircle size={40} className="mx-auto mb-3 text-emerald-400/70" />
-                    <p className="font-bold text-white">ไม่มีออเดอร์ 499K ค้างส่งในขณะนี้</p>
-                    <p className="text-xs text-gray-500 mt-1">เมื่อมีลูกค้าซื้อเกม Steam ตอนเงินใน 499K ไม่พอ รายการจะเด้งขึ้นมาที่นี่พร้อมยอดที่ต้องเติมทันที</p>
+                    <p className="font-bold text-white">ไม่มีออเดอร์ API ค้างส่งในขณะนี้</p>
+                    <p className="text-xs text-gray-500 mt-1">เมื่อมีลูกค้าซื้อสินค้า API ตอนยอดเงินใน 499K หรือ XTRAXIA ไม่พอ รายการจะเด้งขึ้นมาที่นี่พร้อมยอดที่ต้องเติมทันที</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {pending499kOrders.map((ord) => (
+                    {pending499kOrders.map((ord) => {
+                      const isX = Boolean(ord.isXtraxia || ord.status === 'pending_xtraxia' || ord.provider === 'XTRAXIA');
+                      const providerName = isX ? 'XTRAXIA' : '499K';
+                      return (
                       <div key={ord._id} className="bg-[#0b0a07] border border-yellow-500/30 rounded-2xl p-4 sm:p-5 space-y-4">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
+                              <span className={`font-mono text-[11px] font-black px-2 py-0.5 rounded-md border ${isX ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35' : 'bg-purple-500/15 text-purple-300 border-purple-500/35'}`}>
+                                {providerName}
+                              </span>
                               <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-md bg-yellow-500/15 text-yellow-400 border border-yellow-500/30">
                                 #{ord.orderCode}
                               </span>
@@ -4249,7 +4412,7 @@ const confirmRentalPurchase = async () => {
                             <p className="text-xl font-black text-white font-mono-num mt-0.5">฿{Number(ord.price || 0).toFixed(2)}</p>
                           </div>
                           <div className="bg-yellow-500/10 border border-yellow-500/40 rounded-xl p-3">
-                            <p className="text-[11px] text-yellow-300 font-bold">🏦 ยอดที่ต้องเติมเข้า 499K</p>
+                            <p className="text-[11px] text-yellow-300 font-bold">🏦 ยอดที่ต้องเติมเข้า {providerName}</p>
                             <p className="text-xl font-black text-yellow-400 font-mono-num mt-0.5">฿{Number(ord.topupNeeded || 0).toFixed(2)}</p>
                           </div>
                           <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3">
@@ -4262,22 +4425,27 @@ const confirmRentalPurchase = async () => {
                           <button
                             type="button"
                             disabled={fulfillingOrderId === ord._id}
-                            onClick={() => handleFulfill499k(ord._id, ord.orderCode)}
+                            onClick={() => handleFulfill499k(ord._id, ord.orderCode, isX)}
                             className="smooth-btn flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 hover:brightness-110 text-white border border-yellow-300/25 font-bold text-sm shadow-lg disabled:opacity-50"
                           >
-                            {fulfillingOrderId === ord._id ? 'กำลังยิงส่งของจาก 499K...' : '🚀 เติมเงิน 499K แล้ว — กดส่งของอัตโนมัติ'}
+                            {fulfillingOrderId === ord._id
+                              ? `กำลังยิงส่งของจาก ${providerName}...`
+                              : isX && ord.xtraxiaRef
+                                ? '🔄 เช็กสถานะ & รับคีย์จาก XTRAXIA'
+                                : `🚀 เติมเงิน ${providerName} แล้ว — กดส่งของอัตโนมัติ`}
                           </button>
                           <button
                             type="button"
                             disabled={fulfillingOrderId === ord._id}
-                            onClick={() => handleRefund499k(ord._id, ord.orderCode, ord.price)}
+                            onClick={() => handleRefund499k(ord._id, ord.orderCode, ord.price, isX)}
                             className="smooth-btn py-3 px-4 rounded-xl bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/30 font-bold text-xs sm:text-sm disabled:opacity-50"
                           >
                             ↩️ ยกเลิก &amp; คืนเงินลูกค้า
                           </button>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -4380,6 +4548,8 @@ const confirmRentalPurchase = async () => {
                               <td className="py-3 px-2.5 text-center whitespace-nowrap">
                                 {o.status === 'pending_499k' ? (
                                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">⏳ รอส่ง 499K</span>
+                                ) : o.status === 'pending_xtraxia' ? (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">⏳ รอส่ง XTRAXIA</span>
                                 ) : o.status === 'refunded' ? (
                                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-500/30">↩️ คืนเงินแล้ว</span>
                                 ) : (
@@ -6198,19 +6368,23 @@ const confirmRentalPurchase = async () => {
       {showBuyModal && (() => {
         const isSteamExcluded = Boolean(
           showBuyModal.is499k ||
+          showBuyModal.isXtraxia ||
           showBuyModal.badge === 'ไอดีเช่า' ||
           String(showBuyModal.badge || '').toUpperCase().includes('STEAM') ||
           String(showBuyModal.category || '').toUpperCase().includes('STEAM')
         );
-        const origPrice = Number(showBuyModal.price || 0);
+        const xVariants = showBuyModal.isXtraxia && Array.isArray(showBuyModal.xtraxiaVariants) ? showBuyModal.xtraxiaVariants : [];
+        const origPrice = showBuyModal.isXtraxia && selectedXtraxiaVariant
+          ? Number(selectedXtraxiaVariant.price || 0)
+          : Number(showBuyModal.price || 0);
         const finalPay = appliedCoupon ? appliedCoupon.finalPrice : origPrice;
         const expiryText = appliedCoupon?.expiresAt
           ? new Date(appliedCoupon.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
           : null;
 
         return (
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 fade-in">
-            <div className="bg-[#0a0a0f] border border-yellow-500/40 rounded-2xl sm:rounded-3xl p-5 sm:p-7 max-w-md w-full shadow-[0_0_50px_rgba(212,175,55,0.18)] relative overflow-hidden">
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center p-4 fade-in overflow-y-auto">
+            <div className="bg-[#0a0a0f] border border-yellow-500/40 rounded-2xl sm:rounded-3xl p-5 sm:p-7 max-w-md w-full shadow-[0_0_50px_rgba(212,175,55,0.18)] relative overflow-hidden my-auto">
               <div className="h-[2px] absolute top-0 left-0 right-0 bg-gradient-to-r from-transparent via-yellow-500/70 to-transparent"></div>
 
               <div className="flex items-center justify-between mb-4">
@@ -6219,7 +6393,7 @@ const confirmRentalPurchase = async () => {
                   <div className="w-12 h-1 bg-yellow-500 rounded-full mt-1.5"></div>
                 </div>
                 <button
-                  onClick={() => { setShowBuyModal(null); setAppliedCoupon(null); setCouponInput(''); setCouponError(''); }}
+                  onClick={() => { setShowBuyModal(null); setSelectedXtraxiaVariant(null); setAppliedCoupon(null); setCouponInput(''); setCouponError(''); }}
                   className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white"
                 >
                   <X size={18} />
@@ -6235,6 +6409,42 @@ const confirmRentalPurchase = async () => {
                   <p className="text-gray-400 text-[11px] leading-relaxed">
                     ตัวเกมจำกัดการเข้าใช้งานครั้งแรก 5 เครื่อง/วัน หากคิวเต็มอาจจะต้องรอ 1-3 วันในการเข้าเกมครั้งแรก
                   </p>
+                </div>
+              )}
+
+              {/* 🔑 เลือกแพ็กเกจ / ระยะเวลา (สำหรับสินค้า XTRAXIA) */}
+              {showBuyModal.isXtraxia && xVariants.length > 0 && (
+                <div className="mb-4">
+                  <p className="text-xs font-bold text-gray-300 mb-2">เลือกแพ็กเกจ / ระยะเวลา</p>
+                  <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-0.5">
+                    {xVariants.map((v) => {
+                      const isSoldOut = v.available === false || (v.stock !== null && v.stock !== undefined && v.stock <= 0);
+                      const isSelected = selectedXtraxiaVariant && String(selectedXtraxiaVariant.id) === String(v.id);
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          disabled={isSoldOut}
+                          onClick={() => setSelectedXtraxiaVariant(v)}
+                          className={`text-left p-3 rounded-xl border transition-all ${
+                            isSoldOut
+                              ? 'bg-white/[0.02] border-white/5 text-gray-600 cursor-not-allowed opacity-50'
+                              : isSelected
+                                ? 'bg-yellow-500/15 border-yellow-400 text-white shadow-[0_0_16px_rgba(234,179,8,0.2)]'
+                                : 'bg-black/50 border-white/10 hover:border-yellow-500/40 text-gray-200'
+                          }`}
+                        >
+                          <div className="font-bold text-xs sm:text-sm truncate">{v.label}</div>
+                          <div className="flex items-center justify-between mt-1 gap-1">
+                            <span className={`font-black text-sm eng-num ${isSelected ? 'text-yellow-400' : 'text-amber-300'}`}>฿{v.price}</span>
+                            <span className="text-[10px] text-gray-400">
+                              {isSoldOut ? 'หมด' : v.stock === null || v.stock === undefined ? 'พร้อมขาย' : `เหลือ ${v.stock}`}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
