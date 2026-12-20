@@ -1945,11 +1945,13 @@ const confirmRentalPurchase = async () => {
 
     .nav-btn {
       position: relative;
-      padding: 0.65rem 1.1rem;
+      padding: 0.55rem 1.05rem;
       border-radius: 9999px;
       cursor: pointer;
-      transition: all 0.25s ease;
-      color: #a1a1aa;
+      transition: all 0.2s ease;
+      color: #d4d4d8;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       font-weight: 500;
       white-space: nowrap;
       display: inline-flex;
@@ -1957,14 +1959,16 @@ const confirmRentalPurchase = async () => {
       justify-content: center;
     }
     .nav-btn.active {
-      color: #fff;
-      background: linear-gradient(135deg, rgba(212, 175, 55, 0.20), rgba(245, 158, 11, 0.12));
+      color: #f5d061;
+      background: rgba(212, 175, 55, 0.14);
       font-weight: 700;
-      border: 1px solid rgba(212, 175, 55, 0.38);
+      border: 1px solid rgba(245, 208, 97, 0.55);
+      box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.14);
     }
     .nav-btn:hover:not(.active) {
       color: #fff;
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(245, 208, 97, 0.35);
     }
     .fade-in { animation: fadeIn 0.45s cubic-bezier(0.25, 0.8, 0.25, 1) forwards; }
     @keyframes fadeIn {
@@ -2374,22 +2378,26 @@ const confirmRentalPurchase = async () => {
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="xl:hidden bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-white/10 px-4 py-3 flex flex-wrap gap-2">
-            <button onClick={() => { setCurrentPage('landing'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'landing' ? 'active' : ''}`}>หน้าหลัก</button>
-            <button onClick={() => { setCurrentPage('shop'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'shop' ? 'active' : ''}`}>ร้านค้า</button>
-            {!activeIsGuest && (
-              <>
-                <button onClick={() => { setCurrentPage('refill'); loadRefillHistory(); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'refill' ? 'active' : ''}`}>เติมเงิน</button>
-                <button onClick={() => { setCurrentPage('orders'); loadOrders(); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'orders' ? 'active' : ''}`}>ประวัติการซื้อ</button>
-                <button onClick={() => { setCurrentPage('profile'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'profile' ? 'active' : ''}`}>ข้อมูลผู้ใช้</button>
-              </>
-            )}
-            <button onClick={() => { setCurrentPage('guide'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'guide' ? 'active' : ''}`}>คู่มือ</button>
-            <button onClick={() => { setCurrentPage('reviews'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'reviews' ? 'active' : ''}`}>รีวิว</button>
-            <button onClick={() => { setCurrentPage('contact'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'contact' ? 'active' : ''}`}>ติดต่อเรา</button>
-            {user?.isAdmin && (
-              <button onClick={() => { setCurrentPage('admin'); loadAdminData(); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'admin' ? 'active' : ''}`}>👑 จัดการหลังบ้าน</button>
-            )}
+          <div className="xl:hidden bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-b border-white/10 shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
+            <div className="max-w-[1400px] mx-auto px-3 sm:px-4 md:px-8 py-3 flex flex-wrap gap-2">
+              <button onClick={() => { setCurrentPage('landing'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'landing' ? 'active' : ''}`}>หน้าหลัก</button>
+              <button onClick={() => { setCurrentPage('shop'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'shop' ? 'active' : ''}`}>ร้านค้า</button>
+              {!activeIsGuest && (
+                <>
+                  <button onClick={() => { setCurrentPage('refill'); loadRefillHistory(); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'refill' ? 'active' : ''}`}>เติมเงิน</button>
+                  <button onClick={() => { setCurrentPage('orders'); loadOrders(); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'orders' ? 'active' : ''}`}>ประวัติการซื้อ</button>
+                  <button onClick={() => { setCurrentPage('profile'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'profile' ? 'active' : ''}`}>ข้อมูลผู้ใช้</button>
+                </>
+              )}
+              <button onClick={() => { setCurrentPage('guide'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'guide' ? 'active' : ''}`}>คู่มือ</button>
+              <button onClick={() => { setCurrentPage('reviews'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'reviews' ? 'active' : ''}`}>รีวิว</button>
+              <button onClick={() => { setCurrentPage('contact'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'contact' ? 'active' : ''}`}>ติดต่อเรา</button>
+              {user?.isAdmin && (
+                <button onClick={() => { setCurrentPage('admin'); loadAdminData(); setMobileMenuOpen(false); }} className={`nav-btn text-xs gap-1.5 ${currentPage === 'admin' ? 'active' : ''}`}>
+                  <ShieldCheck size={14} className="text-yellow-400" /> จัดการหลังบ้าน
+                </button>
+              )}
+            </div>
           </div>
         )}
       </header>
