@@ -6430,7 +6430,12 @@ const confirmRentalPurchase = async () => {
           String(showBuyModal.badge || '').toUpperCase().includes('STEAM') ||
           String(showBuyModal.category || '').toUpperCase().includes('STEAM')
         );
-        const xVariants = showBuyModal.isXtraxia && Array.isArray(showBuyModal.xtraxiaVariants) ? showBuyModal.xtraxiaVariants : [];
+        const xVariants = showBuyModal.isXtraxia && Array.isArray(showBuyModal.xtraxiaVariants)
+          ? showBuyModal.xtraxiaVariants.filter(v => {
+              const lbl = String(v?.label || '').replace(/\s+/g, '').toLowerCase();
+              return !lbl.includes('50เครื่อง') && !lbl.includes('เอาไว้แจก');
+            })
+          : [];
         const origPrice = showBuyModal.isXtraxia && selectedXtraxiaVariant
           ? Number(selectedXtraxiaVariant.price || 0)
           : Number(showBuyModal.price || 0);
@@ -6473,7 +6478,7 @@ const confirmRentalPurchase = async () => {
               {showBuyModal.isXtraxia && xVariants.length > 0 && (
                 <div className="mb-4">
                   <p className="text-xs font-bold text-gray-300 mb-2">เลือกแพ็กเกจ / ระยะเวลา</p>
-                  <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-0.5">
+                  <div className="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto scrollbar-hide pr-0.5">
                     {xVariants.map((v) => {
                       const isSoldOut = v.available === false || (v.stock !== null && v.stock !== undefined && v.stock <= 0);
                       const isSelected = selectedXtraxiaVariant && String(selectedXtraxiaVariant.id) === String(v.id);
