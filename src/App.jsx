@@ -2765,12 +2765,12 @@ const confirmRentalPurchase = async () => {
               </div>
 
               {/* Category Filter Pills */}
-              <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+              <div className="flex gap-2 overflow-x-auto sm:flex-wrap pb-1 scrollbar-hide">
                 {categories.map(cat => (
                   <button
                     key={cat}
                     onClick={() => { setSelectedCategory(cat); setShopPage(1); }}
-                    className={`smooth-btn px-4 py-2 rounded-full text-xs sm:text-sm whitespace-nowrap transition-all ${
+                    className={`smooth-btn px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] whitespace-nowrap transition-all ${
                       selectedCategory === cat
                         ? 'btn-soc-pill-active'
                         : 'bg-[#0d0d12] text-gray-400 hover:text-white border border-white/10 hover:border-white/25'
