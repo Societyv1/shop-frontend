@@ -4422,8 +4422,15 @@ const confirmRentalPurchase = async () => {
                             <p className="text-xl font-black text-white font-mono-num mt-0.5">฿{Number(ord.price || 0).toFixed(2)}</p>
                           </div>
                           <div className="bg-yellow-500/10 border border-yellow-500/40 rounded-xl p-3">
-                            <p className="text-[11px] text-yellow-300 font-bold">🏦 ยอดที่ต้องเติมเข้า {providerName}</p>
+                            <p className="text-[11px] text-yellow-300 font-bold">
+                              🏦 {isX ? 'ยอดซองที่ต้องเติมเข้า XTRAXIA' : `ยอดที่ต้องเติมเข้า ${providerName}`}
+                            </p>
                             <p className="text-xl font-black text-yellow-400 font-mono-num mt-0.5">฿{Number(ord.topupNeeded || 0).toFixed(2)}</p>
+                            {isX && Number(ord.topupFee || 0) > 0 && (
+                              <p className="text-[10px] text-yellow-200/80 mt-0.5 font-mono-num">
+                                รวมค่าธรรมเนียม 2.9% (~฿{Number(ord.topupFee).toFixed(2)}) • ต้นทุน ฿{Number(ord.baseCost ?? ord.costPrice ?? 0).toFixed(2)}
+                              </p>
+                            )}
                           </div>
                           <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3">
                             <p className="text-[11px] text-emerald-300 font-bold">💰 กำไรสุทธิของคุณ</p>
