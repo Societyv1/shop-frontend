@@ -2227,7 +2227,7 @@ const confirmRentalPurchase = async () => {
     setHeroTilt({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50, active: false });
   };
 
-  const ITEMS_PER_PAGE = 9;
+  const ITEMS_PER_PAGE = 16;
   const shopFilteredSorted = filteredProducts
     .filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()))
     .sort((a, b) => {
@@ -2782,41 +2782,41 @@ const confirmRentalPurchase = async () => {
               </div>
             </div>
 
-            {/* 🛍️ Product Grid (3x3 = 9 ชิ้น/หน้า โทนดำ-ทองเข้ากับหน้า Home) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {/* 🛍️ Product Grid (4x4 = 16 ชิ้น/หน้า ขนาดกะทัดรัด โทนดำ-ทอง) */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {paginatedShopProducts.map((product) => (
                 <div
                   key={product._id}
-                  className={`smooth-hover glass-panel rounded-2xl p-4 flex flex-col justify-between border transition-all group relative ${
+                  className={`smooth-hover glass-panel rounded-xl sm:rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between border transition-all group relative ${
                     product.isPinned
                       ? 'border-yellow-500/45 shadow-[0_0_24px_rgba(212,175,55,0.12)]'
                       : 'border-white/10 hover:border-yellow-500/45'
                   }`}
                 >
                   {/* Top Badges Row */}
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="flex items-center justify-between gap-1.5 mb-2">
+                    <div className="flex items-center gap-1 flex-wrap min-w-0">
                       {product.isPinned ? (
-                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-yellow-500/15 text-yellow-400 border border-yellow-500/35">
+                        <span className="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-yellow-500/15 text-yellow-400 border border-yellow-500/35">
                           ♥ ยอดฮิต
                         </span>
                       ) : product.badge ? (
-                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        <span className="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 truncate max-w-[90px]">
                           {product.badge}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-yellow-500/10 text-yellow-300 border border-yellow-500/25">
+                        <span className="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-yellow-500/10 text-yellow-300 border border-yellow-500/25">
                           + พร้อมส่ง
                         </span>
                       )}
 
                       {product.denuvo && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/35 flex items-center gap-1">
-                          <AlertCircle size={10} /> Denuvo
+                        <span className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/35 flex items-center gap-0.5">
+                          <AlertCircle size={9} /> Denuvo
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-gray-400 bg-white/5 border border-white/5 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                    <span className="text-[9px] sm:text-[10px] text-gray-400 bg-white/5 border border-white/5 px-2 py-0.5 rounded-full whitespace-nowrap truncate max-w-[85px]">
                       {product.category}
                     </span>
                   </div>
@@ -2828,7 +2828,7 @@ const confirmRentalPurchase = async () => {
                       <>
                         <div
                           onClick={() => openProductDetail(product)}
-                          className="relative aspect-[16/10] w-full mb-3.5 rounded-xl overflow-hidden bg-black/60 border border-white/5 cursor-pointer"
+                          className="relative aspect-[16/9] w-full mb-2.5 rounded-lg overflow-hidden bg-black/60 border border-white/5 cursor-pointer"
                         >
                           <img
                             src={product.image || '/images/5.jpg'}
@@ -2836,45 +2836,45 @@ const confirmRentalPurchase = async () => {
                             className="w-full h-full object-cover transition-all duration-500 group-hover:scale-110 group-hover:blur-[4px]"
                           />
                           {disc && (
-                            <span className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-red-600/95 border border-red-300/40 text-white text-[11px] font-black shadow-lg eng-num">
+                            <span className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-red-600/95 border border-red-300/40 text-white text-[10px] font-black shadow-lg eng-num">
                               ลด -{disc.discountPercent}%
                             </span>
                           )}
                           {extractYouTubeId(product.videoUrl) && (
-                            <span className="absolute bottom-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-black/80 border border-yellow-500/45 text-yellow-300 text-[10px] font-bold flex items-center gap-1 backdrop-blur-sm">
-                              <Video size={11} /> มีคลิปรีวิว
+                            <span className="absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded-full bg-black/80 border border-yellow-500/45 text-yellow-300 text-[9px] font-bold flex items-center gap-1 backdrop-blur-sm">
+                              <Video size={10} /> มีคลิปรีวิว
                             </span>
                           )}
                           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b10]/80 via-transparent to-transparent"></div>
-                          <div className="soc-hover-overlay absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 p-3 z-20">
+                          <div className="soc-hover-overlay absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 p-2 z-20">
                             <div className="relative flex flex-col items-center">
                               <span className="soc-spark-wrap absolute -top-5 -left-7" style={{ transitionDelay: '0.04s' }}>
-                                <svg className="soc-spark-star w-4 h-4 text-yellow-300 drop-shadow-[0_0_8px_rgba(253,224,71,0.9)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                                <svg className="soc-spark-star w-3.5 h-3.5 text-yellow-300 drop-shadow-[0_0_8px_rgba(253,224,71,0.9)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
                               </span>
                               <span className="soc-spark-wrap absolute -top-6 right-1" style={{ transitionDelay: '0.09s' }}>
-                                <svg className="soc-spark-star w-3.5 h-3.5 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]" style={{ animationDelay: '0.4s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                                <svg className="soc-spark-star w-3 h-3 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]" style={{ animationDelay: '0.4s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
                               </span>
                               <span className="soc-spark-wrap absolute -top-1 -right-7" style={{ transitionDelay: '0.13s' }}>
-                                <svg className="soc-spark-star w-3.5 h-3.5 text-yellow-200 drop-shadow-[0_0_8px_rgba(254,240,138,0.9)]" style={{ animationDelay: '0.8s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                                <svg className="soc-spark-star w-3 h-3 text-yellow-200 drop-shadow-[0_0_8px_rgba(254,240,138,0.9)]" style={{ animationDelay: '0.8s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
                               </span>
                               <span className="soc-spark-wrap absolute -bottom-3 -left-6" style={{ transitionDelay: '0.11s' }}>
-                                <svg className="soc-spark-star w-3.5 h-3.5 text-amber-300 drop-shadow-[0_0_8px_rgba(252,211,77,0.9)]" style={{ animationDelay: '1.1s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                                <svg className="soc-spark-star w-3 h-3 text-amber-300 drop-shadow-[0_0_8px_rgba(252,211,77,0.9)]" style={{ animationDelay: '1.1s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
                               </span>
                               <span className="soc-spark-wrap absolute -bottom-3 -right-6" style={{ transitionDelay: '0.16s' }}>
-                                <svg className="soc-spark-star w-4 h-4 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.9)]" style={{ animationDelay: '0.6s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
+                                <svg className="soc-spark-star w-3.5 h-3.5 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.9)]" style={{ animationDelay: '0.6s' }} viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg>
                               </span>
                               <div className="soc-hover-brand text-center leading-none">
-                                <span className="block text-base sm:text-lg font-black tracking-wider brand-gradient-text font-poppins drop-shadow-[0_4px_14px_rgba(245,197,66,0.45)]">SOCIETY×SHOP</span>
-                                <span className="block text-[9px] font-bold tracking-[0.25em] text-yellow-200/80 mt-0.5">PREMIUM STORE</span>
+                                <span className="block text-sm sm:text-base font-black tracking-wider brand-gradient-text font-poppins drop-shadow-[0_4px_14px_rgba(245,197,66,0.45)]">SOCIETY×SHOP</span>
+                                <span className="block text-[8px] font-bold tracking-[0.22em] text-yellow-200/80 mt-0.5">PREMIUM STORE</span>
                               </div>
                             </div>
                             <button
                               type="button"
                               onClick={(e) => { e.stopPropagation(); openProductDetail(product); }}
-                              className="soc-hover-cta btn-soc-primary px-5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5"
+                              className="soc-hover-cta btn-soc-primary px-4 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1"
                             >
                               <span>ดูรายละเอียด</span>
-                              <ArrowRight size={13} />
+                              <ArrowRight size={12} />
                             </button>
                           </div>
                         </div>
@@ -2882,74 +2882,74 @@ const confirmRentalPurchase = async () => {
                         {/* Content & Action */}
                         <div className="flex-1 flex flex-col justify-between">
                           <div>
-                            <h3 className="text-base sm:text-lg font-bold text-white line-clamp-1 mb-1" title={product.name}>
+                            <h3 className="text-xs sm:text-[15px] font-bold text-white line-clamp-1 mb-0.5" title={product.name}>
                               {product.name}
                             </h3>
-                            <p className="text-gray-400 text-xs leading-relaxed line-clamp-2 min-h-[32px]">
+                            <p className="text-gray-400 text-[11px] leading-snug line-clamp-1">
                               {product.description || 'สินค้าดิจิทัลพร้อมจัดส่งอัตโนมัติ 24 ชม.'}
                             </p>
                           </div>
 
-                          <div className="mt-4 pt-3.5 border-t border-white/10 space-y-3">
-                            <div className="flex items-baseline justify-between gap-2">
+                          <div className="mt-2.5 pt-2.5 border-t border-white/10 space-y-2">
+                            <div className="flex items-baseline justify-between gap-1.5">
                               {disc ? (
-                                <div className="flex items-baseline gap-2 flex-wrap">
-                                  <span className="text-xs sm:text-sm text-gray-500 line-through font-mono-num">
-                                    ฿{disc.origPrice.toFixed(2)}
+                                <div className="flex items-baseline gap-1.5 flex-wrap">
+                                  <span className="text-[11px] text-gray-500 line-through font-mono-num">
+                                    ฿{disc.origPrice.toFixed(0)}
                                   </span>
-                                  <span className="text-xl sm:text-2xl font-black text-yellow-400 font-mono-num">
-                                    ฿{disc.finalPrice.toFixed(2)}
+                                  <span className="text-base sm:text-lg font-black text-yellow-400 font-mono-num">
+                                    ฿{disc.finalPrice.toFixed(0)}
                                   </span>
                                 </div>
                               ) : (
-                                <span className="text-xl sm:text-2xl font-black text-white font-mono-num">
-                                  ฿{Number(product.price).toFixed(2)}
+                                <span className="text-base sm:text-lg font-black text-white font-mono-num">
+                                  ฿{Number(product.price).toFixed(0)}
                                 </span>
                               )}
-                              <span className="text-[11px] text-gray-400 font-mono-num">
-                                ขายแล้ว {product.soldCount || 0} ชิ้น
+                              <span className="text-[10px] text-gray-400 font-mono-num whitespace-nowrap">
+                                ขายแล้ว {product.soldCount || 0}
                               </span>
                             </div>
                             {disc && disc.expiresAt && (
-                              <div className="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1 flex items-center gap-1.5 font-semibold">
-                                <Clock size={11} className="shrink-0 text-amber-400" />
-                                <span className="truncate">โค้ด {disc.code} หมดเขต {new Date(disc.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} น.</span>
+                              <div className="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2 py-0.5 flex items-center gap-1 font-semibold">
+                                <Clock size={10} className="shrink-0 text-amber-400" />
+                                <span className="truncate">โค้ด {disc.code} หมดเขต {new Date(disc.expiresAt).toLocaleString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
                               </div>
                             )}
 
-                      <div className="flex items-center justify-between text-[11px] text-gray-400">
+                      <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-gray-400">
                         {product.badge === 'ไอดีเช่า' ? (() => {
                           const st = rentalStatuses[product._id];
                           if (!st) {
                             return (
-                              <span className="inline-flex items-center gap-1.5 text-yellow-400 font-medium">
-                                <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span> กดดูตารางเช่า 30 วัน
+                              <span className="inline-flex items-center gap-1 text-yellow-400 font-medium truncate">
+                                <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse shrink-0"></span> ดูตารางเช่า
                               </span>
                             );
                           }
                           return st.isRentedNow ? (
-                            <span className="inline-flex items-center gap-1.5 text-red-400 font-bold">
-                              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span> มีคนเช่าอยู่ (0/{st.totalAccounts} ว่าง)
+                            <span className="inline-flex items-center gap-1 text-red-400 font-bold truncate">
+                              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shrink-0"></span> มีคนเช่า (0/{st.totalAccounts})
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
-                              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> พร้อมให้เช่า (ว่าง {st.availableNowCount}/{st.totalAccounts})
+                            <span className="inline-flex items-center gap-1 text-emerald-400 font-bold truncate">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span> ว่าง {st.availableNowCount}/{st.totalAccounts}
                             </span>
                           );
                         })() : product.stock === 'unlimited' ? (
-                          <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+                          <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> พร้อมขาย • ไม่จำกัด
                           </span>
                         ) : product.stock > 0 ? (
-                          <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+                          <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                             {(product.is499k || product.category === 'Steam Offline' || product.badge === 'STEAM OFFLINE')
                               ? 'พร้อมขาย'
-                              : `พร้อมขาย • คงเหลือ ${product.stock} ชิ้น`}
+                              : `พร้อมขาย • เหลือ ${product.stock}`}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-red-400 font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span> สินค้าหมดชั่วคราว
+                          <span className="inline-flex items-center gap-1 text-red-400 font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span> สินค้าหมด
                           </span>
                         )}
                       </div>
@@ -2957,7 +2957,7 @@ const confirmRentalPurchase = async () => {
                       <button
                         onClick={() => handleBuy(product)}
                         disabled={product.stock === 0}
-                        className={`w-full py-2.5 rounded-xl font-bold text-sm tracking-wide transition-all ${
+                        className={`w-full py-2 rounded-lg font-bold text-xs sm:text-sm tracking-wide transition-all ${
                           product.stock === 0
                             ? 'bg-white/5 text-gray-500 border border-white/5 cursor-not-allowed'
                             : 'btn-soc-primary'
