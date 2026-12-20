@@ -2561,27 +2561,27 @@ const confirmRentalPurchase = async () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 {featuredProducts.map((product, idx) => {
                   const theme = cardThemeColors[idx % cardThemeColors.length];
                   const disc = getCardDiscountPreview(product);
                   return (
                     <div
                       key={product._id}
-                      className={`smooth-hover glass-panel rounded-2xl p-4 flex flex-col justify-between border border-white/10 ${theme.border} relative group`}
+                      className={`smooth-hover glass-panel rounded-xl sm:rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between border border-white/10 ${theme.border} relative group`}
                     >
                       {/* Top Floating Pill */}
-                      <div className="flex items-center justify-between mb-3">
-                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${theme.pill}`}>
+                      <div className="flex items-center justify-between gap-1.5 mb-2">
+                        <span className={`text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full border truncate max-w-[95px] ${theme.pill}`}>
                           {product.isPinned ? '♥ ยอดฮิต' : product.badge || '+ พร้อมส่ง'}
                         </span>
-                        <span className="text-[10px] text-gray-400 bg-white/5 px-2 py-0.5 rounded-full">{product.category}</span>
+                        <span className="text-[9px] sm:text-[10px] text-gray-400 bg-white/5 px-2 py-0.5 rounded-full truncate max-w-[85px]">{product.category}</span>
                       </div>
 
-                      {/* Square Thumbnail + Hover Overlay */}
+                      {/* Thumbnail + Hover Overlay */}
                       <div
                         onClick={() => openProductDetail(product)}
-                        className="relative aspect-square rounded-xl overflow-hidden bg-black/50 mb-3 border border-white/5 cursor-pointer"
+                        className="relative aspect-[16/9] rounded-lg overflow-hidden bg-black/50 mb-2.5 border border-white/5 cursor-pointer"
                       >
                         <img
                           src={product.image || '/images/5.jpg'}
@@ -2633,18 +2633,18 @@ const confirmRentalPurchase = async () => {
 
                       {/* Metadata */}
                       <div>
-                        <h4 className="font-bold text-white text-base truncate mb-1">{product.name}</h4>
-                        <div className="flex items-baseline gap-2 mb-2 flex-wrap">
+                        <h4 className="font-bold text-white text-xs sm:text-[15px] truncate mb-0.5">{product.name}</h4>
+                        <div className="flex items-baseline gap-1.5 mb-1.5 flex-wrap">
                           {disc ? (
                             <>
-                              <span className="text-xs text-gray-500 line-through font-mono-num">฿{disc.origPrice.toFixed(2)}</span>
-                              <span className="text-xl font-black text-yellow-400 font-mono-num">฿{disc.finalPrice.toFixed(2)}</span>
+                              <span className="text-[11px] text-gray-500 line-through font-mono-num">฿{disc.origPrice.toFixed(0)}</span>
+                              <span className="text-base sm:text-lg font-black text-yellow-400 font-mono-num">฿{disc.finalPrice.toFixed(0)}</span>
                             </>
                           ) : (
-                            <span className="text-xl font-black text-white font-mono-num">฿{product.price.toFixed(2)}</span>
+                            <span className="text-base sm:text-lg font-black text-white font-mono-num">฿{Number(product.price).toFixed(0)}</span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 text-[11px] text-gray-400 mb-3">
+                        <div className="flex items-center gap-1.5 text-[10px] text-gray-400 mb-2 flex-wrap">
                           <span className="inline-flex items-center gap-1 text-emerald-400">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> พร้อมขาย
                           </span>
@@ -2670,7 +2670,7 @@ const confirmRentalPurchase = async () => {
                               handleBuy(product);
                             }
                           }}
-                          className={`${theme.btn} w-full py-2.5 rounded-xl font-bold text-sm`}
+                          className={`${theme.btn} w-full py-2 rounded-lg font-bold text-xs sm:text-sm`}
                         >
                           สั่งซื้อสินค้า
                         </button>
