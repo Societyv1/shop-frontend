@@ -158,7 +158,8 @@ const getImageFrameStyle = (item) => {
   };
 };
 
-const ImagePositionPicker = ({ src, posX = 50, posY = 50, zoom = 1, aspectClass = 'aspect-[16/9]', label = 'ลากรูปเพื่อจัดมุม', onChange }) => {
+const ImagePositionPicker = ({ src, posX = 50, posY = 50, zoom = 1, aspectClass = 'aspect-[16/9]', label = 'ลากรูปเพื่อจัดมุม', defaultOpen = false, onChange }) => {
+  const [isOpen, setIsOpen] = React.useState(defaultOpen);
   const dragRef = React.useRef(null);
   const safeX = clampNum(posX, 0, 100, 50);
   const safeY = clampNum(posY, 0, 100, 50);
@@ -190,75 +191,111 @@ const ImagePositionPicker = ({ src, posX = 50, posY = 50, zoom = 1, aspectClass 
 
   return (
     <div className="bg-[#0b0a07] border border-white/10 rounded-xl p-2.5 space-y-2.5">
-      <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="text-yellow-300 font-bold">{label}</span>
-        <button
-          type="button"
-          onClick={() => onChange({ imagePosX: 50, imagePosY: 50, imageZoom: 1 })}
-          className="text-[10px] text-gray-400 hover:text-white px-2 py-0.5 rounded-md bg-white/5 border border-white/10 transition-colors"
-        >
-          รีเซ็ตตำแหน่ง
-        </button>
-      </div>
-      <div
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        className={`relative ${aspectClass} w-full rounded-lg overflow-hidden bg-black border border-yellow-500/35 cursor-grab active:cursor-grabbing select-none touch-none`}
-      >
-        <img
-          src={src}
-          alt="position preview"
-          draggable={false}
-          onError={(e) => { e.target.style.opacity = '0.25'; }}
-          onLoad={(e) => { e.target.style.opacity = '1'; }}
-          className="w-full h-full object-cover pointer-events-none select-none"
-          style={getImageFrameStyle({ imagePosX: safeX, imagePosY: safeY, imageZoom: safeZoom })}
-        />
-        <div className="pointer-events-none absolute inset-0 border border-white/10 rounded-lg" />
-        <div className="pointer-events-none absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-black/75 border border-white/10 text-[10px] font-mono-num text-gray-200">
-          X:{Math.round(safeX)}% • Y:{Math.round(safeY)}% • {safeZoom.toFixed(1)}x
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-12 h-8 rounded-md overflow-hidden border border-white/10 bg-black shrink-0">
+            <img
+              src={src}
+              alt="thumb"
+              onError={(e) => { e.target.style.opacity = '0.25'; }}
+              onLoad={(e) => { e.target.style.opacity = '1'; }}
+              className="w-full h-full object-cover"
+              style={getImageFrameStyle({ imagePosX: safeX, imagePosY: safeY, imageZoom: safeZoom })}
+            />
+          </div>
+          <div className="min-w-0">
+            <span className="block text-[11px] font-bold text-gray-200 truncate">{label}</span>
+            <span className="block text-[10px] font-mono-num text-gray-500">
+              X:{Math.round(safeX)}% • Y:{Math.round(safeY)}% • {safeZoom.toFixed(1)}x
+            </span>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isOpen && (
+            <button
+              type="button"
+              onClick={() => onChange({ imagePosX: 50, imagePosY: 50, imageZoom: 1 })}
+              className="text-[10px] text-gray-400 hover:text-white px-2 py-1 rounded-md bg-white/5 border border-white/10 transition-colors"
+            >
+              รีเซ็ต
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsOpen((v) => !v)}
+            className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors ${
+              isOpen
+                ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/45'
+                : 'bg-white/5 hover:bg-white/10 text-gray-200 border-white/15'
+            }`}
+          >
+            {isOpen ? 'พับเก็บ' : 'จัดมุมภาพ'}
+          </button>
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-2 items-center text-[10px] text-gray-400">
-        <label className="flex flex-col gap-0.5">
-          <span>ซ้าย-ขวา</span>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value={safeX}
-            onChange={(e) => onChange({ imagePosX: Number(e.target.value), imagePosY: safeY, imageZoom: safeZoom })}
-            className="w-full accent-yellow-500 cursor-pointer"
-          />
-        </label>
-        <label className="flex flex-col gap-0.5">
-          <span>บน-ล่าง</span>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value={safeY}
-            onChange={(e) => onChange({ imagePosX: safeX, imagePosY: Number(e.target.value), imageZoom: safeZoom })}
-            className="w-full accent-yellow-500 cursor-pointer"
-          />
-        </label>
-        <label className="flex flex-col gap-0.5">
-          <span>ซูม ({safeZoom.toFixed(1)}x)</span>
-          <input
-            type="range"
-            min="1"
-            max="2.5"
-            step="0.05"
-            value={safeZoom}
-            onChange={(e) => onChange({ imagePosX: safeX, imagePosY: safeY, imageZoom: Number(e.target.value) })}
-            className="w-full accent-yellow-500 cursor-pointer"
-          />
-        </label>
-      </div>
+      {isOpen && (
+        <>
+          <div
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            className={`relative ${aspectClass} w-full rounded-lg overflow-hidden bg-black border border-yellow-500/35 cursor-grab active:cursor-grabbing select-none touch-none`}
+          >
+            <img
+              src={src}
+              alt="position preview"
+              draggable={false}
+              onError={(e) => { e.target.style.opacity = '0.25'; }}
+              onLoad={(e) => { e.target.style.opacity = '1'; }}
+              className="w-full h-full object-cover pointer-events-none select-none"
+              style={getImageFrameStyle({ imagePosX: safeX, imagePosY: safeY, imageZoom: safeZoom })}
+            />
+            <div className="pointer-events-none absolute inset-0 border border-white/10 rounded-lg" />
+            <div className="pointer-events-none absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-black/75 border border-white/10 text-[10px] font-mono-num text-gray-200">
+              X:{Math.round(safeX)}% • Y:{Math.round(safeY)}% • {safeZoom.toFixed(1)}x
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2 items-center text-[10px] text-gray-400">
+            <label className="flex flex-col gap-0.5">
+              <span>ซ้าย-ขวา</span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={safeX}
+                onChange={(e) => onChange({ imagePosX: Number(e.target.value), imagePosY: safeY, imageZoom: safeZoom })}
+                className="w-full accent-yellow-500 cursor-pointer"
+              />
+            </label>
+            <label className="flex flex-col gap-0.5">
+              <span>บน-ล่าง</span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={safeY}
+                onChange={(e) => onChange({ imagePosX: safeX, imagePosY: Number(e.target.value), imageZoom: safeZoom })}
+                className="w-full accent-yellow-500 cursor-pointer"
+              />
+            </label>
+            <label className="flex flex-col gap-0.5">
+              <span>ซูม ({safeZoom.toFixed(1)}x)</span>
+              <input
+                type="range"
+                min="1"
+                max="2.5"
+                step="0.05"
+                value={safeZoom}
+                onChange={(e) => onChange({ imagePosX: safeX, imagePosY: safeY, imageZoom: Number(e.target.value) })}
+                className="w-full accent-yellow-500 cursor-pointer"
+              />
+            </label>
+          </div>
+        </>
+      )}
     </div>
   );
 };
@@ -5611,9 +5648,9 @@ const confirmRentalPurchase = async () => {
 
             {/* 🪟 Modal: เพิ่มสินค้าใหม่ / แก้ไขข้อมูลสินค้าครบทุกช่อง */}
             {productModalMode && (
-              <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[150] flex items-center justify-center p-4 overflow-y-auto fade-in">
-                <div className="glass-panel border border-yellow-500/35 rounded-2xl sm:rounded-3xl p-5 sm:p-7 max-w-lg w-full shadow-[0_0_50px_rgba(212,175,55,0.18)] my-6">
-                  <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+              <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[150] flex items-center justify-center p-3 sm:p-4 fade-in">
+                <div className="glass-panel border border-yellow-500/35 rounded-2xl sm:rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-[0_0_50px_rgba(212,175,55,0.18)]">
+                  <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10 shrink-0">
                     <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
                       {productModalMode === 'edit' ? '✏️ แก้ไขข้อมูลสินค้า' : '➕ เพิ่มสินค้าใหม่เข้าร้าน'}
                     </h3>
@@ -5622,7 +5659,7 @@ const confirmRentalPurchase = async () => {
                     </button>
                   </div>
 
-                  <form onSubmit={handleSaveProductForm} className="space-y-3.5 text-xs sm:text-sm">
+                  <form onSubmit={handleSaveProductForm} className="space-y-3.5 text-xs sm:text-sm overflow-y-auto pr-1 flex-1 min-h-0">
                     <div>
                       <label className="text-gray-400 text-xs block mb-1">ชื่อสินค้า *</label>
                       <input
