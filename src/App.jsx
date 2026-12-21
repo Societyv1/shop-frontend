@@ -5648,199 +5648,6 @@ const confirmRentalPurchase = async () => {
               </div>
             )}
 
-            {/* 🪟 Modal: เพิ่มสินค้าใหม่ / แก้ไขข้อมูลสินค้าครบทุกช่อง */}
-            {productModalMode && (
-              <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[150] flex items-center justify-center p-3 sm:p-4 fade-in">
-                <div className="glass-panel border border-yellow-500/35 rounded-2xl sm:rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-[0_0_50px_rgba(212,175,55,0.18)]">
-                  <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10 shrink-0">
-                    <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-                      {productModalMode === 'edit' ? '✏️ แก้ไขข้อมูลสินค้า' : '➕ เพิ่มสินค้าใหม่เข้าร้าน'}
-                    </h3>
-                    <button onClick={() => setProductModalMode(null)} className="text-gray-400 hover:text-white p-1">
-                      <X size={20} />
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleSaveProductForm} className="space-y-3.5 text-xs sm:text-sm overflow-y-auto pr-1 flex-1 min-h-0">
-                    <div>
-                      <label className="text-gray-400 text-xs block mb-1">ชื่อสินค้า *</label>
-                      <input
-                        type="text"
-                        value={productForm.name}
-                        onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
-                        placeholder="เช่น APEX Macro (ทุกเมาส์)"
-                        className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none"
-                        required
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-gray-400 text-xs block mb-1">ราคา (บาท) *</label>
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={productForm.price}
-                          onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
-                          placeholder="100"
-                          className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono-num outline-none"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="text-gray-400 text-xs block mb-1">หมวดหมู่</label>
-                        <input
-                          type="text"
-                          value={productForm.category}
-                          onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
-                          placeholder="PUBG PC / APEX / OW2 / CS2"
-                          className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    {productForm.isXtraxia && Array.isArray(productForm.xtraxiaVariants) && productForm.xtraxiaVariants.length > 0 && (
-                      <div className="bg-[#0b0a07] border border-cyan-500/30 rounded-xl p-3 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="text-cyan-300 text-xs font-bold">🔑 ปรับราคาแต่ละแพ็กเกจ (XTRAXIA)</label>
-                          <span className="text-[10px] text-gray-400">ล็อคราคาอัตโนมัติเมื่อบันทึก</span>
-                        </div>
-                        <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
-                          {productForm.xtraxiaVariants.map((v, idx) => (
-                            <div key={v.id} className="flex items-center justify-between gap-2 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5">
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold text-white truncate">{v.label}</p>
-                                <p className="text-[10px] text-gray-400 font-mono-num">ต้นทุน ฿{v.costPrice}</p>
-                              </div>
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <span className="text-xs text-gray-400">฿</span>
-                                <input
-                                  type="number"
-                                  min="0"
-                                  step="any"
-                                  value={v.price}
-                                  onChange={(e) => {
-                                    const nextVars = productForm.xtraxiaVariants.map((item, i) =>
-                                      i === idx ? { ...item, price: e.target.value } : item
-                                    );
-                                    const activeNums = nextVars
-                                      .filter(item => item.available !== false)
-                                      .map(item => parseFloat(item.price))
-                                      .filter(n => !isNaN(n) && n >= 0);
-                                    const minPrice = activeNums.length > 0 ? String(Math.min(...activeNums)) : productForm.price;
-                                    setProductForm({ ...productForm, xtraxiaVariants: nextVars, price: minPrice });
-                                  }}
-                                  className="w-24 bg-[#121218] border border-white/15 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-right text-yellow-400 font-bold font-mono-num text-xs outline-none"
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-gray-400 text-xs block mb-1">ป้ายกำกับ (Badge)</label>
-                        <input
-                          type="text"
-                          value={productForm.badge}
-                          onChange={(e) => setProductForm({ ...productForm, badge: e.target.value })}
-                          placeholder="HOT / NEW / ถาวร"
-                          className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-gray-400 text-xs block mb-1">ลิงก์รูปภาพ (URL หรือ /images/...)</label>
-                        <input
-                          type="text"
-                          value={productForm.image}
-                          onChange={(e) => setProductForm({ ...productForm, image: e.target.value })}
-                          placeholder="/images/apex.jpg หรือ https://..."
-                          className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    {productForm.image && (
-                      <ImagePositionPicker
-                        src={productForm.image}
-                        posX={productForm.imagePosX}
-                        posY={productForm.imagePosY}
-                        zoom={productForm.imageZoom}
-                        aspectClass="aspect-[16/9]"
-                        label="ลากรูปสินค้าจัดมุม (ตามสัดส่วนหน้าร้าน)"
-                        onChange={(patch) => setProductForm({ ...productForm, ...patch })}
-                      />
-                    )}
-
-                    <div>
-                      <label className="text-gray-400 text-xs block mb-1">🎬 ลิงก์คลิปรีวิว YouTube (ใส่หรือไม่ใส่ก็ได้)</label>
-                      <input
-                        type="text"
-                        value={productForm.videoUrl || ''}
-                        onChange={(e) => setProductForm({ ...productForm, videoUrl: e.target.value })}
-                        placeholder="https://www.youtube.com/watch?v=... หรือ https://youtu.be/..."
-                        className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs outline-none"
-                      />
-                      {extractYouTubeId(productForm.videoUrl) && (
-                        <div className="mt-2 flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/25 p-2 rounded-xl">
-                          <img
-                            src={`https://img.youtube.com/vi/${extractYouTubeId(productForm.videoUrl)}/hqdefault.jpg`}
-                            alt="YouTube preview"
-                            className="w-16 h-10 object-cover rounded-lg border border-white/10 shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <p className="text-[11px] font-bold text-emerald-400">✓ ตรวจพบคลิป YouTube แล้ว</p>
-                            <p className="text-[10px] text-gray-400 truncate">ลูกค้าจะกดสลับดูคลิปรีวิวในหน้ารายละเอียดสินค้าได้ทันที</p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="text-gray-400 text-xs block mb-1">รายละเอียดสินค้า (ขึ้นบรรทัดใหม่เพื่อแบ่งเป็นข้อๆ)</label>
-                      <textarea
-                        rows={3}
-                        value={productForm.description}
-                        onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
-                        placeholder="คำอธิบายจุดเด่นหรือวิธีรับสินค้า..."
-                        className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl p-3 text-white text-xs sm:text-sm outline-none"
-                      ></textarea>
-                    </div>
-
-                    <label className="flex items-center gap-2.5 bg-[#0b0a07] border border-white/10 rounded-xl px-3.5 py-2.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={productForm.isPinned}
-                        onChange={(e) => setProductForm({ ...productForm, isPinned: e.target.checked })}
-                        className="w-4 h-4 accent-yellow-500"
-                      />
-                      <span className="text-xs text-gray-200 font-medium">⭐ ปักหมุดเป็นสินค้าแนะนำอันดับแรกหน้าร้าน</span>
-                    </label>
-
-                    <div className="flex gap-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setProductModalMode(null)}
-                        className="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-sm"
-                      >
-                        ยกเลิก
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={loading}
-                        className="smooth-btn flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-600 to-amber-700 text-white font-bold text-sm shadow-lg disabled:opacity-50"
-                      >
-                        {loading ? 'กำลังบันทึก...' : (productModalMode === 'edit' ? '💾 บันทึกการแก้ไข' : '➕ เพิ่มสินค้าเลย')}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
-
           </div>
         )}
       </main>
@@ -5981,6 +5788,205 @@ const confirmRentalPurchase = async () => {
             {hotsalePool.map((_, i) => (
               <span key={i} className={`h-1 rounded-full transition-all ${(hotsaleIdx % hotsalePool.length) === i ? 'w-4 bg-yellow-400' : 'w-1.5 bg-white/20'}`}></span>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* 🪟 Modal: เพิ่มสินค้าใหม่ / แก้ไขข้อมูลสินค้าครบทุกช่อง (วางระดับ root เพื่อไม่ให้ติด transform ของ fade-in) */}
+      {productModalMode && (
+        <div
+          onClick={() => setProductModalMode(null)}
+          className="fixed inset-0 bg-black/80 backdrop-blur-md z-[150] flex items-center justify-center p-3 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-panel border border-yellow-500/35 rounded-2xl sm:rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-[0_0_50px_rgba(212,175,55,0.18)]"
+          >
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10 shrink-0">
+              <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+                {productModalMode === 'edit' ? 'แก้ไขข้อมูลสินค้า' : 'เพิ่มสินค้าใหม่เข้าร้าน'}
+              </h3>
+              <button type="button" onClick={() => setProductModalMode(null)} className="text-gray-400 hover:text-white p-1">
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProductForm} className="space-y-3.5 text-xs sm:text-sm overflow-y-auto pr-1 flex-1 min-h-0">
+              <div>
+                <label className="text-gray-400 text-xs block mb-1">ชื่อสินค้า *</label>
+                <input
+                  type="text"
+                  value={productForm.name}
+                  onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
+                  placeholder="เช่น APEX Macro (ทุกเมาส์)"
+                  className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-gray-400 text-xs block mb-1">ราคา (บาท) *</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={productForm.price}
+                    onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
+                    placeholder="100"
+                    className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono-num outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-gray-400 text-xs block mb-1">หมวดหมู่</label>
+                  <input
+                    type="text"
+                    value={productForm.category}
+                    onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
+                    placeholder="PUBG PC / APEX / OW2 / CS2"
+                    className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none"
+                  />
+                </div>
+              </div>
+
+              {productForm.isXtraxia && Array.isArray(productForm.xtraxiaVariants) && productForm.xtraxiaVariants.length > 0 && (
+                <div className="bg-[#0b0a07] border border-cyan-500/30 rounded-xl p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-cyan-300 text-xs font-bold">ปรับราคาแต่ละแพ็กเกจ (XTRAXIA)</label>
+                    <span className="text-[10px] text-gray-400">ล็อคราคาอัตโนมัติเมื่อบันทึก</span>
+                  </div>
+                  <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                    {productForm.xtraxiaVariants.map((v, idx) => (
+                      <div key={v.id} className="flex items-center justify-between gap-2 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-white truncate">{v.label}</p>
+                          <p className="text-[10px] text-gray-400 font-mono-num">ต้นทุน ฿{v.costPrice}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-xs text-gray-400">฿</span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={v.price}
+                            onChange={(e) => {
+                              const nextVars = productForm.xtraxiaVariants.map((item, i) =>
+                                i === idx ? { ...item, price: e.target.value } : item
+                              );
+                              const activeNums = nextVars
+                                .filter(item => item.available !== false)
+                                .map(item => parseFloat(item.price))
+                                .filter(n => !isNaN(n) && n >= 0);
+                              const minPrice = activeNums.length > 0 ? String(Math.min(...activeNums)) : productForm.price;
+                              setProductForm({ ...productForm, xtraxiaVariants: nextVars, price: minPrice });
+                            }}
+                            className="w-24 bg-[#121218] border border-white/15 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-right text-yellow-400 font-bold font-mono-num text-xs outline-none"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-gray-400 text-xs block mb-1">ป้ายกำกับ (Badge)</label>
+                  <input
+                    type="text"
+                    value={productForm.badge}
+                    onChange={(e) => setProductForm({ ...productForm, badge: e.target.value })}
+                    placeholder="HOT / NEW / ถาวร"
+                    className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-gray-400 text-xs block mb-1">ลิงก์รูปภาพ (URL หรือ /images/...)</label>
+                  <input
+                    type="text"
+                    value={productForm.image}
+                    onChange={(e) => setProductForm({ ...productForm, image: e.target.value })}
+                    placeholder="/images/apex.jpg หรือ https://..."
+                    className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs outline-none"
+                  />
+                </div>
+              </div>
+
+              {productForm.image && (
+                <ImagePositionPicker
+                  src={productForm.image}
+                  posX={productForm.imagePosX}
+                  posY={productForm.imagePosY}
+                  zoom={productForm.imageZoom}
+                  aspectClass="aspect-[16/9]"
+                  label="ลากรูปสินค้าจัดมุม (ตามสัดส่วนหน้าร้าน)"
+                  onChange={(patch) => setProductForm({ ...productForm, ...patch })}
+                />
+              )}
+
+              <div>
+                <label className="text-gray-400 text-xs block mb-1">ลิงก์คลิปรีวิว YouTube (ใส่หรือไม่ใส่ก็ได้)</label>
+                <input
+                  type="text"
+                  value={productForm.videoUrl || ''}
+                  onChange={(e) => setProductForm({ ...productForm, videoUrl: e.target.value })}
+                  placeholder="https://www.youtube.com/watch?v=... หรือ https://youtu.be/..."
+                  className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs outline-none"
+                />
+                {extractYouTubeId(productForm.videoUrl) && (
+                  <div className="mt-2 flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/25 p-2 rounded-xl">
+                    <img
+                      src={`https://img.youtube.com/vi/${extractYouTubeId(productForm.videoUrl)}/hqdefault.jpg`}
+                      alt="YouTube preview"
+                      className="w-16 h-10 object-cover rounded-lg border border-white/10 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-emerald-400">✓ ตรวจพบคลิป YouTube แล้ว</p>
+                      <p className="text-[10px] text-gray-400 truncate">ลูกค้าจะกดสลับดูคลิปรีวิวในหน้ารายละเอียดสินค้าได้ทันที</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="text-gray-400 text-xs block mb-1">รายละเอียดสินค้า (ขึ้นบรรทัดใหม่เพื่อแบ่งเป็นข้อๆ)</label>
+                <textarea
+                  rows={3}
+                  value={productForm.description}
+                  onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
+                  placeholder="คำอธิบายจุดเด่นหรือวิธีรับสินค้า..."
+                  className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl p-3 text-white text-xs sm:text-sm outline-none"
+                ></textarea>
+              </div>
+
+              <label className="flex items-center gap-2.5 bg-[#0b0a07] border border-white/10 rounded-xl px-3.5 py-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={productForm.isPinned}
+                  onChange={(e) => setProductForm({ ...productForm, isPinned: e.target.checked })}
+                  className="w-4 h-4 accent-yellow-500"
+                />
+                <span className="text-xs text-gray-200 font-medium">ปักหมุดเป็นสินค้าแนะนำอันดับแรกหน้าร้าน</span>
+              </label>
+
+              <div className="flex gap-3 pt-2 pb-1">
+                <button
+                  type="button"
+                  onClick={() => setProductModalMode(null)}
+                  className="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-bold text-sm"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-soc-primary flex-1 py-3 rounded-xl font-bold text-sm disabled:opacity-50"
+                >
+                  {loading ? 'กำลังบันทึก...' : (productModalMode === 'edit' ? 'บันทึกการแก้ไข' : 'เพิ่มสินค้าเลย')}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
