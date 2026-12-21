@@ -588,6 +588,7 @@ useEffect(() => {
   const [adminTab, setAdminTab] = useState("products");
   const [adminProductCat, setAdminProductCat] = useState("ทั้งหมด");
   const [productModalMode, setProductModalMode] = useState(null); // null | 'create' | 'edit'
+  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
   const [productForm, setProductForm] = useState({
     _id: '',
     name: '',
@@ -1218,6 +1219,7 @@ useEffect(() => {
       apiStock: '',
       isPinned: false
     });
+    setIsCreatingCategory(false);
     setProductModalMode('create');
   };
 
@@ -1242,6 +1244,7 @@ useEffect(() => {
         ? p.xtraxiaVariants.map(v => ({ ...v, price: v.price !== undefined ? String(v.price) : '0' }))
         : []
     });
+    setIsCreatingCategory(false);
     setProductModalMode('edit');
   };
 
@@ -5839,14 +5842,55 @@ const confirmRentalPurchase = async () => {
                   />
                 </div>
                 <div>
-                  <label className="text-gray-400 text-xs block mb-1">หมวดหมู่</label>
-                  <input
-                    type="text"
-                    value={productForm.category}
-                    onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
-                    placeholder="PUBG PC / APEX / OW2 / CS2"
-                    className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none"
-                  />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-gray-400 text-xs">หมวดหมู่</label>
+                    {isCreatingCategory && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCreatingCategory(false);
+                          const existingCats = [...new Set(products.map(p => (p.category || '').trim()).filter(Boolean))];
+                          if (!existingCats.includes(productForm.category)) {
+                            setProductForm({ ...productForm, category: existingCats[0] || 'ทั่วไป' });
+                          }
+                        }}
+                        className="text-[10px] text-yellow-400 hover:text-yellow-300 font-bold"
+                      >
+                        ← เลือกหมวดหมู่เดิม
+                      </button>
+                    )}
+                  </div>
+                  {isCreatingCategory ? (
+                    <input
+                      type="text"
+                      autoFocus
+                      value={productForm.category}
+                      onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
+                      placeholder="พิมพ์ชื่อหมวดหมู่ใหม่..."
+                      className="w-full bg-[#0b0a07] border border-yellow-500/70 rounded-xl px-3.5 py-2.5 text-white outline-none"
+                    />
+                  ) : (
+                    <select
+                      value={productForm.category}
+                      onChange={(e) => {
+                        if (e.target.value === '__NEW_CAT__') {
+                          setIsCreatingCategory(true);
+                          setProductForm({ ...productForm, category: '' });
+                        } else {
+                          setProductForm({ ...productForm, category: e.target.value });
+                        }
+                      }}
+                      className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white outline-none cursor-pointer"
+                    >
+                      {[...new Set([
+                        ...products.map(p => (p.category || '').trim()).filter(Boolean),
+                        ...(productForm.category && productForm.category.trim() ? [productForm.category.trim()] : [])
+                      ])].map((cat) => (
+                        <option key={cat} value={cat} className="bg-[#0d0d12] text-white">{cat}</option>
+                      ))}
+                      <option value="__NEW_CAT__" className="bg-[#0d0d12] text-yellow-400 font-bold">+ สร้างหมวดหมู่ใหม่...</option>
+                    </select>
+                  )}
                 </div>
               </div>
 
