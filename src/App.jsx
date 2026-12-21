@@ -2767,6 +2767,7 @@ const confirmRentalPurchase = async () => {
                           <img
                             src={product.image || '/images/5.jpg'}
                             alt={product.name}
+                            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/5.jpg'; }}
                             className="w-full h-full object-cover"
                             style={getImageFrameStyle(product)}
                           />
@@ -3027,6 +3028,7 @@ const confirmRentalPurchase = async () => {
                             <img
                               src={product.image || '/images/5.jpg'}
                               alt={product.name}
+                              onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/5.jpg'; }}
                               className="w-full h-full object-cover"
                               style={getImageFrameStyle(product)}
                             />
@@ -6447,6 +6449,7 @@ const confirmRentalPurchase = async () => {
                           <img
                             src={detailProduct.image || '/images/5.jpg'}
                             alt={detailProduct.name}
+                            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/5.jpg'; }}
                             className="w-full h-full object-cover"
                             style={getImageFrameStyle(detailProduct)}
                           />
