@@ -1215,6 +1215,7 @@ useEffect(() => {
       imagePosY: 50,
       imageZoom: 1,
       videoUrl: '',
+      downloadUrl: '',
       description: '',
       apiStock: '',
       isPinned: false
@@ -1236,6 +1237,7 @@ useEffect(() => {
       imagePosY: clampNum(p.imagePosY, 0, 100, 50),
       imageZoom: clampNum(p.imageZoom, 1, 2.5, 1),
       videoUrl: p.videoUrl || '',
+      downloadUrl: p.downloadUrl || '',
       description: p.description || '',
       apiStock: p.is499k ? String(p.apiStock || 0) : '',
       isPinned: Boolean(p.isPinned),
@@ -1274,6 +1276,7 @@ useEffect(() => {
         imagePosY: clampNum(productForm.imagePosY, 0, 100, 50),
         imageZoom: clampNum(productForm.imageZoom, 1, 2.5, 1),
         videoUrl: (productForm.videoUrl || '').trim(),
+        downloadUrl: (productForm.downloadUrl || '').trim(),
         description: productForm.description.trim(),
         isPinned: Boolean(productForm.isPinned)
       };
@@ -3939,6 +3942,34 @@ const confirmRentalPurchase = async () => {
                               )}
                             </div>
                           </div>
+
+                          <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5">
+                            {order.downloadUrl ? (
+                              <>
+                                <span className="text-[11px] text-gray-400">นำคีย์ด้านบนไปใส่ในโปรแกรมหลังดาวน์โหลด</span>
+                                <a
+                                  href={order.downloadUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="btn-soc-primary px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
+                                >
+                                  <Download size={14} /> ดาวน์โหลดโปรแกรม
+                                </a>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-[11px] text-gray-400">หากยังไม่มีลิงก์โหลด กดทักแอดมินพร้อมแจ้งรหัสคำสั่งซื้อได้เลย</span>
+                                <a
+                                  href={STORE_LINKS.discord}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="smooth-btn bg-[#5865F2]/20 hover:bg-[#5865F2] border border-[#5865F2]/50 text-[#99aab5] hover:text-white px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                                >
+                                  <MessageSquare size={13} /> ขอไฟล์โหลดใน Discord
+                                </a>
+                              </>
+                            )}
+                          </div>
                         </div>
                       )}
 
@@ -5968,6 +5999,17 @@ const confirmRentalPurchase = async () => {
                   onChange={(patch) => setProductForm({ ...productForm, ...patch })}
                 />
               )}
+
+              <div>
+                <label className="text-gray-400 text-xs block mb-1">ลิงก์ดาวน์โหลดโปรแกรม (Download URL — แสดงปุ่มโหลดในหน้าประวัติคำสั่งซื้อ)</label>
+                <input
+                  type="text"
+                  value={productForm.downloadUrl || ''}
+                  onChange={(e) => setProductForm({ ...productForm, downloadUrl: e.target.value })}
+                  placeholder="https://... (ใส่แล้วลูกค้าที่ซื้อไปแล้วก็จะเห็นปุ่มโหลดทันที)"
+                  className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs outline-none"
+                />
+              </div>
 
               <div>
                 <label className="text-gray-400 text-xs block mb-1">ลิงก์คลิปรีวิว YouTube (ใส่หรือไม่ใส่ก็ได้)</label>
