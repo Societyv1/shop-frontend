@@ -5977,14 +5977,37 @@ const confirmRentalPurchase = async () => {
                   />
                 </div>
                 <div>
-                  <label className="text-gray-400 text-xs block mb-1">ลิงก์รูปภาพ (URL หรือ /images/...)</label>
-                  <input
-                    type="text"
-                    value={productForm.image}
-                    onChange={(e) => setProductForm({ ...productForm, image: e.target.value })}
-                    placeholder="/images/apex.jpg หรือ https://..."
-                    className="w-full bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs outline-none"
-                  />
+                  <label className="text-gray-400 text-xs block mb-1">รูปภาพสินค้า (อัปโหลดไฟล์ หรือใส่ลิงก์ URL)</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={productForm.image?.startsWith('data:') ? '' : (productForm.image || '')}
+                      onChange={(e) => setProductForm({ ...productForm, image: e.target.value })}
+                      placeholder={productForm.image?.startsWith('data:') ? 'อัปโหลดรูปแล้ว (วางลิงก์เพื่อแทนที่)' : '/images/apex.jpg หรือ https://...'}
+                      className="flex-1 min-w-0 bg-[#0b0a07] border border-white/10 focus:border-yellow-500 rounded-xl px-3 py-2.5 text-white font-mono text-xs outline-none"
+                    />
+                    <label className="smooth-btn shrink-0 px-3 py-2.5 rounded-xl bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 text-yellow-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                      <PlusCircle size={14} />
+                      <span>อัปโหลด</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const dataUrl = await compressPosterImage(file);
+                            setProductForm((prev) => ({ ...prev, image: dataUrl }));
+                            showNotification('✓ อัปโหลดรูปสินค้าพร้อมบันทึกแล้ว (รูปถาวรไม่หาย)', 'success');
+                          } catch (err) {
+                            showNotification('อ่านไฟล์รูปไม่สำเร็จ', 'error');
+                          }
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
                 </div>
               </div>
 
