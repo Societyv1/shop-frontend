@@ -2615,24 +2615,56 @@ const confirmRentalPurchase = async () => {
               </>
             ) : (
               <>
+                <div className="flex items-center bg-[#0b0b10]/90 border border-white/[0.11] hover:border-[#f5d061]/35 rounded-full p-1 pl-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_16px_rgba(0,0,0,0.45)] transition-all">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage('profile')}
+                    className="flex items-center gap-2 pr-2 sm:pr-2.5 rounded-full transition-colors group"
+                    title="โปรไฟล์ของฉัน"
+                  >
+                    <div className="relative w-7 h-7 sm:w-8 sm:h-8 shrink-0">
+                      {user?.avatarUrl ? (
+                        <img
+                          src={user.avatarUrl}
+                          alt={user.username}
+                          className="w-full h-full rounded-full object-cover ring-1 ring-[#f5d061]/45"
+                        />
+                      ) : (
+                        <div className="w-full h-full rounded-full bg-gradient-to-b from-[#d8b24c] to-[#9b7414] text-white flex items-center justify-center text-xs font-black ring-1 ring-[#fde68a]/40 shadow-[inset_0_1px_0_rgba(255,250,220,0.35)]">
+                          {user?.username?.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#0b0b10]"></span>
+                    </div>
+                    <div className="text-left leading-tight">
+                      <span className="text-[10px] font-semibold text-gray-300 group-hover:text-white transition-colors hidden sm:block leading-none mb-0.5 max-w-[96px] truncate">
+                        {user?.username}
+                      </span>
+                      <span className="text-[#f5d061] font-bold font-mono-num text-[11px] sm:text-xs leading-none whitespace-nowrap">
+                        ฿{Number(user?.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  </button>
+
+                  <div className="h-5 w-px bg-white/10 shrink-0 hidden sm:block"></div>
+
+                  <button
+                    type="button"
+                    onClick={() => { setCurrentPage('refill'); loadRefillHistory(); }}
+                    title="เติมเงินด่วน"
+                    className="hidden sm:flex ml-1.5 mr-0.5 w-6 h-6 rounded-full bg-[#f5d061]/15 hover:bg-[#caa02a] text-[#f5d061] hover:text-white border border-[#f5d061]/30 items-center justify-center transition-all shrink-0"
+                  >
+                    <Plus size={13} strokeWidth={2.6} />
+                  </button>
+                </div>
+
                 <button
-                  onClick={() => setCurrentPage('profile')}
-                  className="flex items-center gap-1.5 sm:gap-2.5 bg-[#0f1017] border border-white/10 hover:border-yellow-500/45 rounded-full pl-2 pr-2.5 sm:pl-3 sm:pr-4 py-1 sm:py-1.5 transition-all"
-                >
-                  <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gradient-to-br from-yellow-400 to-amber-600 text-black flex items-center justify-center text-[11px] sm:text-xs font-black shrink-0">
-                    {user?.username?.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="text-left">
-                    <span className="text-[10px] text-gray-400 hidden sm:block leading-none">{user?.username}</span>
-                    <span className="text-yellow-400 font-bold font-mono-num text-[11px] sm:text-xs leading-tight whitespace-nowrap">฿{user?.balance.toFixed(2)}</span>
-                  </div>
-                </button>
-                <button
+                  type="button"
                   onClick={logout}
                   title="ออกจากระบบ"
-                  className="smooth-btn p-2 sm:p-2.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-full hover:bg-red-500 hover:text-white"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.04] hover:bg-red-500/20 border border-white/[0.1] hover:border-red-500/45 text-gray-400 hover:text-red-300 flex items-center justify-center transition-all shrink-0"
                 >
-                  <LogOut size={15} />
+                  <LogOut size={14} />
                 </button>
               </>
             )}
