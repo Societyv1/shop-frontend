@@ -574,6 +574,16 @@ useEffect(() => {
   const [showHotsale, setShowHotsale] = useState(true);
   const [hotsaleIdx, setHotsaleIdx] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 36);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [videoError, setVideoError] = useState(false);
   const [liveMarquee, setLiveMarquee] = useState([]);
   const [ticketSoldCount, setTicketSoldCount] = useState(0);
@@ -1965,6 +1975,80 @@ const confirmRentalPurchase = async () => {
       box-shadow: 0 8px 28px 0 rgba(0, 0, 0, 0.45);
     }
 
+    /* Morphing Floating Pill Navbar (expands at top, shrinks to capsule on scroll) */
+    .soc-header-shell {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      pointer-events: none;
+      padding: 0;
+      transition: padding 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .soc-header-shell.is-scrolled {
+      padding: 12px 14px 0;
+    }
+    .soc-header-bar {
+      pointer-events: auto;
+      margin: 0 auto;
+      width: 100%;
+      max-width: 100%;
+      border-radius: 0px;
+      background: rgba(4, 4, 6, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.0);
+      border-bottom-color: rgba(255, 255, 255, 0.06);
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+      transition:
+        max-width 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.35s ease,
+        border-color 0.35s ease,
+        box-shadow 0.42s ease;
+    }
+    .soc-header-shell.is-scrolled .soc-header-bar {
+      max-width: 1180px;
+      border-radius: 9999px;
+      background: rgba(11, 11, 16, 0.90);
+      border-color: rgba(245, 208, 97, 0.20);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 248, 220, 0.08);
+    }
+    .soc-header-shell.is-scrolled .soc-header-bar.has-mobile-menu {
+      border-radius: 22px;
+    }
+    .soc-header-inner {
+      margin: 0 auto;
+      max-width: 1400px;
+      height: 68px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition:
+        height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .soc-header-shell.is-scrolled .soc-header-inner {
+      height: 58px;
+      padding: 0 18px;
+    }
+    @media (max-width: 639px) {
+      .soc-header-shell.is-scrolled {
+        padding: 8px 10px 0;
+      }
+      .soc-header-inner {
+        height: 62px;
+        padding: 0 12px;
+      }
+      .soc-header-shell.is-scrolled .soc-header-inner {
+        height: 54px;
+        padding: 0 12px;
+      }
+    }
+
     /* Floating Capsule Navbar */
     .gummy-nav-capsule {
       background: rgba(14, 14, 20, 0.85);
@@ -1975,6 +2059,13 @@ const confirmRentalPurchase = async () => {
       align-items: center;
       gap: 4px;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease, padding 0.35s ease;
+    }
+    .soc-header-shell.is-scrolled .gummy-nav-capsule {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      padding: 0;
     }
     .gummy-nav-item {
       padding: 7px 14px;
@@ -2460,9 +2551,10 @@ const confirmRentalPurchase = async () => {
       <style>{globalStyles}</style>
       <ParticlesBackground />
 
-      {/* 🔥 Floating Capsule Navbar (สไตล์ Gummyx.store) */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-[#040406]/85 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-[1400px] mx-auto px-3 sm:px-4 md:px-8 h-[64px] sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
+      {/* Morphing Navbar (Full-width at top -> Floating Pill Capsule on scroll) */}
+      <header className={`soc-header-shell ${isScrolled ? 'is-scrolled' : ''}`}>
+        <div className={`soc-header-bar ${mobileMenuOpen ? 'has-mobile-menu' : ''}`}>
+        <div className="soc-header-inner">
           
           {/* Left: Logo */}
           <div className="logo-glitch group cursor-pointer flex items-center gap-2 shrink-0" onClick={() => setCurrentPage('landing')}>
@@ -2557,7 +2649,7 @@ const confirmRentalPurchase = async () => {
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="xl:hidden bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-b border-white/10 shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
+          <div className={`xl:hidden border-t border-white/10 ${isScrolled ? 'rounded-b-[22px] bg-[#0b0b10]/95' : 'bg-[#0a0a0f]/95 backdrop-blur-xl border-b shadow-[0_12px_30px_rgba(0,0,0,0.65)]'}`}>
             <div className="max-w-[1400px] mx-auto px-3 sm:px-4 md:px-8 py-3 flex flex-wrap gap-2">
               <button onClick={() => { setCurrentPage('landing'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'landing' ? 'active' : ''}`}>หน้าหลัก</button>
               <button onClick={() => { setCurrentPage('shop'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'shop' ? 'active' : ''}`}>ร้านค้า</button>
@@ -2579,6 +2671,7 @@ const confirmRentalPurchase = async () => {
             </div>
           </div>
         )}
+        </div>
       </header>
 
       <main className="max-w-[1400px] w-full mx-auto px-3 sm:px-4 md:px-8 pt-[80px] sm:pt-[96px] pb-8 sm:pb-12 relative z-10 flex-1">
