@@ -645,9 +645,10 @@ useEffect(() => {
   const [shopSort, setShopSort] = useState('recommended'); // recommended | popular | price_asc | price_desc
   
   const STORE_LINKS = {
-    discord: "https://discord.gg/TApFSKWtYK",
+    discord: "https://discord.gg/w5PDQvqK9H",
+    youtube: "https://www.youtube.com/@SocietyxShop",
+    facebook: "https://www.facebook.com/profile.php?id=61594066415646",
     tiktok: "https://www.tiktok.com/@societyxshopv1?is_from_webapp=1&sender_device=pc",
-    youtube: "https://www.youtube.com/channel/UCr60L8rgOnVKaGTil_NPMgw",
     external: "https://www.mediafire.com/file/tjhm8q83phd98yg/SOCIETYWEB.rar/file",
     reshade: "https://www.mediafire.com/file/rnj6giipr99ji6y/%25E0%25B8%25A3%25E0%25B8%25B5%25E0%25B9%2580%25E0%25B8%258A%25E0%25B8%2594_Society.rar/file",
     cmd: "https://www.mediafire.com/file/tf8mshzaz0j6a9m/CMD+society.rar/file",
@@ -2642,8 +2643,8 @@ const confirmRentalPurchase = async () => {
                 </button>
               </>
             )}
-            <button onClick={() => setCurrentPage('guide')} className={`gummy-nav-item ${currentPage === 'guide' ? 'is-active' : ''}`}>
-              <Video size={15} /> คู่มือ
+            <button onClick={() => setCurrentPage('contact')} className={`gummy-nav-item ${currentPage === 'contact' ? 'is-active' : ''}`}>
+              <MessageSquare size={15} /> ติดต่อเรา
             </button>
             <button onClick={() => setCurrentPage('reviews')} className={`gummy-nav-item ${currentPage === 'reviews' ? 'is-active' : ''}`}>
               <Sparkles size={15} /> รีวิว
@@ -2750,7 +2751,6 @@ const confirmRentalPurchase = async () => {
                   <button onClick={() => { setCurrentPage('profile'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'profile' ? 'active' : ''}`}>ข้อมูลผู้ใช้</button>
                 </>
               )}
-              <button onClick={() => { setCurrentPage('guide'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'guide' ? 'active' : ''}`}>คู่มือ</button>
               <button onClick={() => { setCurrentPage('reviews'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'reviews' ? 'active' : ''}`}>รีวิว</button>
               <button onClick={() => { setCurrentPage('contact'); setMobileMenuOpen(false); }} className={`nav-btn text-xs ${currentPage === 'contact' ? 'active' : ''}`}>ติดต่อเรา</button>
               {user?.isAdmin && (
@@ -3503,29 +3503,100 @@ const confirmRentalPurchase = async () => {
         )}
 
         {currentPage === 'contact' && (
-          <div className="fade-in">
-            <h2 className="text-3xl font-black mb-6">ติดต่อเรา (CONTACT)</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <a href={STORE_LINKS.discord} target="_blank" rel="noreferrer" className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center text-center smooth-hover border-white/5 hover:border-[#5865F2]/50 group">
-                 <div className="w-20 h-20 bg-[#5865F2]/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-[#5865F2] transition-colors">
-                   <MessageSquare size={36} className="text-[#5865F2] group-hover:text-white" />
-                 </div>
-                 <h3 className="text-2xl font-bold text-white mb-2">Discord</h3>
-                 <p className="text-gray-400 text-sm">แจ้งปัญหา เปิดทิคเก็ต พูดคุยกับแอดมิน</p>
+          <div className="fade-in space-y-6 pb-8">
+            <div className="glass-panel rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-yellow-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-1.5 h-10 rounded-full bg-gradient-to-b from-yellow-300 to-amber-600 shrink-0"></div>
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-black text-white leading-tight">ติดต่อเรา</h2>
+                  <p className="text-xs sm:text-sm text-gray-400 mt-0.5">เลือกช่องทางติดต่อสอบถาม แจ้งปัญหา หรือติดตามอัปเดตสินค้าใหม่ได้ตลอด 24 ชม.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCurrentPage('shop')}
+                className="btn-soc-primary px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shrink-0 w-fit"
+              >
+                <span>กลับหน้าร้านค้า</span>
+                <ArrowRight size={15} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+              {/* Discord */}
+              <a
+                href={STORE_LINKS.discord}
+                target="_blank"
+                rel="noreferrer"
+                className="glass-panel rounded-2xl p-6 flex flex-col items-center text-center smooth-hover border border-white/10 hover:border-[#5865F2]/60 group"
+              >
+                <div className="w-16 h-16 rounded-2xl bg-[#5865F2]/15 border border-[#5865F2]/35 flex items-center justify-center mb-4 group-hover:bg-[#5865F2] transition-colors">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" className="text-[#818cf8] group-hover:text-white transition-colors" aria-hidden="true">
+                    <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                  </svg>
+                </div>
+                <h3 className="text-lg font-black text-white mb-1">Discord</h3>
+                <p className="text-xs text-gray-400 leading-relaxed mb-4">เปิด Ticket แจ้งปัญหา ขอไฟล์โหลด และพูดคุยกับแอดมิน</p>
+                <span className="mt-auto inline-flex items-center gap-1 text-xs font-bold text-[#93a4ff] group-hover:text-white transition-colors">
+                  เข้าเซิร์ฟเวอร์ <ArrowRight size={13} />
+                </span>
               </a>
-              <a href={STORE_LINKS.tiktok} target="_blank" rel="noreferrer" className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center text-center smooth-hover border-white/5 hover:border-pink-500/50 group">
-                 <div className="w-20 h-20 bg-yellow-500/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-yellow-400 transition-colors">
-                   <Smartphone size={36} className="text-pink-500 group-hover:text-white" />
-                 </div>
-                 <h3 className="text-2xl font-bold text-white mb-2">TikTok</h3>
-                 <p className="text-gray-400 text-sm">ติดตามอัปเดตและไฮไลท์ใหม่ๆ</p>
+
+              {/* Facebook Page */}
+              <a
+                href={STORE_LINKS.facebook}
+                target="_blank"
+                rel="noreferrer"
+                className="glass-panel rounded-2xl p-6 flex flex-col items-center text-center smooth-hover border border-white/10 hover:border-[#1877F2]/60 group"
+              >
+                <div className="w-16 h-16 rounded-2xl bg-[#1877F2]/15 border border-[#1877F2]/35 flex items-center justify-center mb-4 group-hover:bg-[#1877F2] transition-colors">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" className="text-[#60a5fa] group-hover:text-white transition-colors" aria-hidden="true">
+                    <path d="M22 12.06C22 6.504 17.523 2 12 2S2 6.504 2 12.06c0 5.022 3.657 9.184 8.438 9.94v-7.03H7.898v-2.91h2.54V9.845c0-2.522 1.492-3.915 3.777-3.915 1.094 0 2.238.197 2.238.197v2.476h-1.26c-1.243 0-1.63.775-1.63 1.57v1.887h2.773l-.443 2.91h-2.33V22c4.78-.756 8.437-4.918 8.437-9.94z"/>
+                  </svg>
+                </div>
+                <h3 className="text-lg font-black text-white mb-1">Facebook Page</h3>
+                <p className="text-xs text-gray-400 leading-relaxed mb-4">ทักแชทเพจสอบถามสินค้า โปรโมชัน และติดตามข่าวสารร้าน</p>
+                <span className="mt-auto inline-flex items-center gap-1 text-xs font-bold text-[#60a5fa] group-hover:text-white transition-colors">
+                  ไปที่เพจร้าน <ArrowRight size={13} />
+                </span>
               </a>
-              <a href={STORE_LINKS.youtube} target="_blank" rel="noreferrer" className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center text-center smooth-hover border-white/5 hover:border-red-500/50 group">
-                 <div className="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mb-6 group-hover:bg-red-500 transition-colors">
-                   <Video size={36} className="text-red-500 group-hover:text-white" />
-                 </div>
-                 <h3 className="text-2xl font-bold text-white mb-2">YouTube</h3>
-                 <p className="text-gray-400 text-sm">รับชมรีวิวและสอนการใช้งานต่างๆ</p>
+
+              {/* YouTube */}
+              <a
+                href={STORE_LINKS.youtube}
+                target="_blank"
+                rel="noreferrer"
+                className="glass-panel rounded-2xl p-6 flex flex-col items-center text-center smooth-hover border border-white/10 hover:border-red-500/60 group"
+              >
+                <div className="w-16 h-16 rounded-2xl bg-red-500/15 border border-red-500/35 flex items-center justify-center mb-4 group-hover:bg-red-600 transition-colors">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" className="text-red-400 group-hover:text-white transition-colors" aria-hidden="true">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                  </svg>
+                </div>
+                <h3 className="text-lg font-black text-white mb-1">YouTube</h3>
+                <p className="text-xs text-gray-400 leading-relaxed mb-4">รับชมคลิปรีวิวสินค้าและวิธีตั้งค่าใช้งานจริงทุกเกม</p>
+                <span className="mt-auto inline-flex items-center gap-1 text-xs font-bold text-red-400 group-hover:text-white transition-colors">
+                  ดูช่อง YouTube <ArrowRight size={13} />
+                </span>
+              </a>
+
+              {/* TikTok */}
+              <a
+                href={STORE_LINKS.tiktok}
+                target="_blank"
+                rel="noreferrer"
+                className="glass-panel rounded-2xl p-6 flex flex-col items-center text-center smooth-hover border border-white/10 hover:border-pink-500/60 group"
+              >
+                <div className="w-16 h-16 rounded-2xl bg-pink-500/15 border border-pink-500/35 flex items-center justify-center mb-4 group-hover:bg-pink-600 transition-colors">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" className="text-pink-400 group-hover:text-white transition-colors" aria-hidden="true">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                  </svg>
+                </div>
+                <h3 className="text-lg font-black text-white mb-1">TikTok</h3>
+                <p className="text-xs text-gray-400 leading-relaxed mb-4">ติดตามคลิปอัปเดต รีวิวสั้น และกิจกรรมแจกโค้ดส่วนลด</p>
+                <span className="mt-auto inline-flex items-center gap-1 text-xs font-bold text-pink-400 group-hover:text-white transition-colors">
+                  ติดตาม @societyxshopv1 <ArrowRight size={13} />
+                </span>
               </a>
             </div>
           </div>
