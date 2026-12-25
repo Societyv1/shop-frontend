@@ -599,6 +599,10 @@ useEffect(() => {
   const [adminProductCat, setAdminProductCat] = useState("ทั้งหมด");
   const [productModalMode, setProductModalMode] = useState(null); // null | 'create' | 'edit'
   const [isCreatingCategory, setIsCreatingCategory] = useState(false);
+  const [homeFeaturedIds, setHomeFeaturedIds] = useState([]);
+  const [draftHomeFeaturedIds, setDraftHomeFeaturedIds] = useState([]);
+  const [showHomeFeaturedManager, setShowHomeFeaturedManager] = useState(false);
+  const [homeFeaturedSearch, setHomeFeaturedSearch] = useState('');
   const [productForm, setProductForm] = useState({
     _id: '',
     name: '',
@@ -668,6 +672,7 @@ useEffect(() => {
     loadDiscordWidget();
     loadRentalStatuses();
     loadSitePopup();
+    loadHomeFeatured();
 
     const handleDiscordCallback = async () => {
       const hash = window.location.hash || '';
@@ -764,10 +769,18 @@ useEffect(() => {
       });
     });
 
+    socket.on('homeFeaturedUpdated', (data) => {
+      if (data && Array.isArray(data.productIds)) {
+        setHomeFeaturedIds(data.productIds.map(String));
+        setDraftHomeFeaturedIds(data.productIds.map(String));
+      }
+    });
+
     return () => {
       socket.off('productSold');
       socket.off('mobileRefillCompleted');
       socket.off('orderFulfilled');
+      socket.off('homeFeaturedUpdated');
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -2481,12 +2494,58 @@ const confirmRentalPurchase = async () => {
     );
   }
 
+  const loadHomeFeatured = async () => {
+    try {
+      const res = await fetch(`${API_URL}/home-featured`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.productIds)) {
+          const ids = data.productIds.map(String).filter(Boolean);
+          setHomeFeaturedIds(ids);
+          setDraftHomeFeaturedIds(ids);
+        }
+      }
+    } catch (err) {}
+  };
+
+  const handleSaveHomeFeatured = async (idsToSave) => {
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`${API_URL}/admin/home-featured`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ productIds: idsToSave })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const saved = Array.isArray(data.productIds) ? data.productIds.map(String) : [];
+        setHomeFeaturedIds(saved);
+        setDraftHomeFeaturedIds(saved);
+        showNotification(`✓ ${data.message}`, 'success');
+      } else {
+        showNotification(data.message || 'บันทึกสินค้าหน้า Home ไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      showNotification('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+    }
+  };
+
   const activeIsGuest = !user;
   const totalSoldAll = products.reduce((sum, p) => sum + (p.soldCount || 0), 0) + ticketSoldCount;
   const totalStockAll = products.reduce((sum, p) => sum + (typeof p.stock === 'number' ? p.stock : 99), 0);
-  const featuredProducts = [...processedProducts]
-    .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0))
-    .slice(0, 4);
+  const pinnedFallback = [...processedProducts].sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
+  const selectedHomeProducts = homeFeaturedIds
+    .map(id => processedProducts.find(p => String(p._id) === String(id)))
+    .filter(Boolean);
+  const featuredProducts = selectedHomeProducts.length > 0
+    ? [
+        ...selectedHomeProducts,
+        ...pinnedFallback.filter(p => !selectedHomeProducts.some(sp => String(sp._id) === String(p._id)))
+      ].slice(0, Math.max(4, selectedHomeProducts.length))
+    : pinnedFallback.slice(0, 4);
   const hotsalePool = [...processedProducts].sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0)).slice(0, 5);
   const currentHotsale = hotsalePool.length > 0 ? hotsalePool[hotsaleIdx % hotsalePool.length] : null;
 
@@ -4979,7 +5038,203 @@ const confirmRentalPurchase = async () => {
 
             {/* ==================== TAB 1: จัดการสินค้า ==================== */}
             {adminTab === 'products' && (
-              <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10 space-y-5 fade-in">
+              <div className="space-y-4 fade-in">
+                {/* ⭐ ตั้งค่าสินค้ายอดฮิตหน้า Home (4 ช่อง เลือกเองได้อิสระ) */}
+                <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-yellow-500/25">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-yellow-500/15 border border-yellow-500/35 flex items-center justify-center text-yellow-400 shrink-0">
+                        <Flame size={18} />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-sm sm:text-base font-bold text-white leading-tight">สินค้าแนะนำยอดนิยมหน้า Home</h3>
+                        <p className="text-[11px] text-gray-400 mt-0.5">
+                          {homeFeaturedIds.length > 0
+                            ? `กำหนดเองอยู่ ${homeFeaturedIds.length} รายการ (เรียงตามลำดับที่เลือก)`
+                            : 'แสดงสินค้าปักหมุดอัตโนมัติ (กดตั้งค่าเพื่อเลือกเองได้)'}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowHomeFeaturedManager(v => !v)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all shrink-0 ${
+                        showHomeFeaturedManager
+                          ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/45'
+                          : 'bg-white/5 hover:bg-white/10 text-gray-200 border-white/15'
+                      }`}
+                    >
+                      {showHomeFeaturedManager ? 'พับเก็บ' : 'เลือกสินค้าหน้า Home'}
+                    </button>
+                  </div>
+
+                  {showHomeFeaturedManager && (
+                    <div className="mt-4 pt-4 border-t border-white/10 space-y-4">
+                      {/* Active Selected Slots */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs font-bold text-yellow-300">ลำดับสินค้าที่เลือกไว้ ({draftHomeFeaturedIds.length}/8 ช่อง • แนะนำ 4 ช่อง)</span>
+                          {draftHomeFeaturedIds.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setDraftHomeFeaturedIds([])}
+                              className="text-[11px] text-gray-400 hover:text-red-300"
+                            >
+                              ล้างทั้งหมด
+                            </button>
+                          )}
+                        </div>
+                        {draftHomeFeaturedIds.length === 0 ? (
+                          <div className="bg-[#0b0a07] border border-dashed border-white/15 rounded-xl p-4 text-center text-xs text-gray-400">
+                            ยังไม่ได้เลือกสินค้าเอง — กดเลือกจากรายการด้านล่างเพื่อกำหนดหน้า Home (หากบันทึกว่างไว้ ระบบจะใช้สินค้าปักหมุดอัตโนมัติ)
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                            {draftHomeFeaturedIds.map((id, idx) => {
+                              const p = products.find(item => String(item._id) === String(id));
+                              if (!p) return null;
+                              return (
+                                <div key={id} className="bg-[#0b0a07] border border-yellow-500/35 rounded-xl p-2.5 flex items-center gap-2.5">
+                                  <span className="w-5 h-5 rounded-full bg-yellow-500/20 border border-yellow-400/50 text-yellow-300 text-[10px] font-black flex items-center justify-center shrink-0">
+                                    {idx + 1}
+                                  </span>
+                                  <img
+                                    src={p.image || '/images/5.jpg'}
+                                    alt={p.name}
+                                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/5.jpg'; }}
+                                    className="w-10 h-7 rounded object-cover border border-white/10 shrink-0"
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-[11px] font-bold text-white truncate">{p.name}</p>
+                                    <p className="text-[10px] text-gray-500 truncate">{p.category}</p>
+                                  </div>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    {idx > 0 && (
+                                      <button
+                                        type="button"
+                                        title="เลื่อนซ้าย"
+                                        onClick={() => {
+                                          const next = [...draftHomeFeaturedIds];
+                                          [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                          setDraftHomeFeaturedIds(next);
+                                        }}
+                                        className="w-5 h-5 rounded bg-white/5 hover:bg-white/15 text-gray-300 text-[10px]"
+                                      >
+                                        ‹
+                                      </button>
+                                    )}
+                                    {idx < draftHomeFeaturedIds.length - 1 && (
+                                      <button
+                                        type="button"
+                                        title="เลื่อนขวา"
+                                        onClick={() => {
+                                          const next = [...draftHomeFeaturedIds];
+                                          [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                          setDraftHomeFeaturedIds(next);
+                                        }}
+                                        className="w-5 h-5 rounded bg-white/5 hover:bg-white/15 text-gray-300 text-[10px]"
+                                      >
+                                        ›
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      title="เอาออก"
+                                      onClick={() => setDraftHomeFeaturedIds(draftHomeFeaturedIds.filter(x => String(x) !== String(id)))}
+                                      className="w-5 h-5 rounded bg-red-500/15 hover:bg-red-500 text-red-400 hover:text-white text-[10px]"
+                                    >
+                                      ✕
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Search & Add Picker */}
+                      <div className="space-y-2">
+                        <div className="relative max-w-md">
+                          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-yellow-400/75" />
+                          <input
+                            type="text"
+                            placeholder="พิมพ์ค้นหาสินค้าที่ต้องการขึ้นหน้า Home..."
+                            value={homeFeaturedSearch}
+                            onChange={(e) => setHomeFeaturedSearch(e.target.value)}
+                            className="w-full pl-9 pr-3 py-2 bg-[#0b0a07] border border-white/10 focus:border-yellow-500/60 rounded-xl text-white text-xs outline-none"
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
+                          {products
+                            .filter(p => {
+                              const q = homeFeaturedSearch.trim().toLowerCase();
+                              if (!q) return true;
+                              return (p.name || '').toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+                            })
+                            .slice(0, 30)
+                            .map((p) => {
+                              const isSelected = draftHomeFeaturedIds.some(x => String(x) === String(p._id));
+                              return (
+                                <button
+                                  key={p._id}
+                                  type="button"
+                                  disabled={!isSelected && draftHomeFeaturedIds.length >= 8}
+                                  onClick={() => {
+                                    if (isSelected) {
+                                      setDraftHomeFeaturedIds(draftHomeFeaturedIds.filter(x => String(x) !== String(p._id)));
+                                    } else {
+                                      setDraftHomeFeaturedIds([...draftHomeFeaturedIds, String(p._id)]);
+                                    }
+                                  }}
+                                  className={`p-2 rounded-xl border flex items-center gap-2 text-left transition-all disabled:opacity-40 ${
+                                    isSelected
+                                      ? 'bg-yellow-500/15 border-yellow-500/50 text-yellow-200'
+                                      : 'bg-[#0b0a07] border-white/10 hover:border-yellow-500/35 text-gray-200'
+                                  }`}
+                                >
+                                  <img
+                                    src={p.image || '/images/5.jpg'}
+                                    alt={p.name}
+                                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/5.jpg'; }}
+                                    className="w-9 h-6 rounded object-cover border border-white/10 shrink-0"
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-[11px] font-bold truncate">{p.name}</p>
+                                    <p className="text-[10px] text-gray-500 truncate">{p.category} • ฿{p.price}</p>
+                                  </div>
+                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                    isSelected ? 'bg-yellow-500 text-black' : 'bg-white/10 text-gray-300'
+                                  }`}>
+                                    {isSelected ? 'เลือกแล้ว' : '+ เพิ่ม'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleSaveHomeFeatured(draftHomeFeaturedIds)}
+                          className="btn-soc-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold"
+                        >
+                          บันทึกสินค้ายอดฮิตหน้า Home
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSaveHomeFeatured([])}
+                          className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-gray-300"
+                        >
+                          รีเซ็ตเป็นอัตโนมัติ
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/10 space-y-5">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="relative flex-1 max-w-md">
                     <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-yellow-400/80" />
@@ -5089,6 +5344,7 @@ const confirmRentalPurchase = async () => {
                         ))}
                     </tbody>
                   </table>
+                </div>
                 </div>
               </div>
             )}
