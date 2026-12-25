@@ -2277,7 +2277,7 @@ const confirmRentalPurchase = async () => {
               <div className="w-1.5 h-1.5 bg-yellow-500 rounded-full animate-pulse [animation-delay:0.4s]"></div>
             </div>
           </div>
-          <p className="text-gray-400 text-center text-sm mb-8 tracking-widest font-poppins">PREMIUM STORE</p>
+          <p className="text-gray-400 text-center text-sm mb-8 tracking-widest font-poppins">&nbsp;</p>
 
           <div className="flex gap-2 mb-6 bg-black/40 p-1 rounded-xl">
             <button 
@@ -2562,7 +2562,6 @@ const confirmRentalPurchase = async () => {
               <h1 className="text-base sm:text-xl md:text-2xl font-black tracking-wider logo-shine uppercase font-poppins leading-none">
                 SOCIETY<span className="text-white">×</span>SHOP
               </h1>
-              <span className="text-[10px] text-yellow-400/80 tracking-widest font-semibold hidden sm:block">PREMIUM DIGITAL STORE</span>
             </div>
           </div>
 
@@ -2900,7 +2899,6 @@ const confirmRentalPurchase = async () => {
                             </span>
                             <div className="soc-hover-brand text-center leading-none">
                               <span className="block text-base sm:text-lg font-black tracking-wider brand-gradient-text font-poppins drop-shadow-[0_4px_14px_rgba(245,197,66,0.45)]">SOCIETY×SHOP</span>
-                              <span className="block text-[9px] font-bold tracking-[0.25em] text-yellow-200/80 mt-0.5">PREMIUM STORE</span>
                             </div>
                           </div>
                           <button
@@ -3162,7 +3160,6 @@ const confirmRentalPurchase = async () => {
                               </span>
                               <div className="soc-hover-brand text-center leading-none">
                                 <span className="block text-sm sm:text-base font-black tracking-wider brand-gradient-text font-poppins drop-shadow-[0_4px_14px_rgba(245,197,66,0.45)]">SOCIETY×SHOP</span>
-                                <span className="block text-[8px] font-bold tracking-[0.22em] text-yellow-200/80 mt-0.5">PREMIUM STORE</span>
                               </div>
                             </div>
                             <button
