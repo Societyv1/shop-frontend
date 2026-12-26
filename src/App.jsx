@@ -3029,13 +3029,21 @@ const confirmRentalPurchase = async () => {
                           )}
                         </div>
                         <div className="flex items-center gap-1.5 text-[10px] text-gray-400 mb-2 flex-wrap">
-                          <span className="inline-flex items-center gap-1 text-emerald-400">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> พร้อมขาย
-                          </span>
-                          {!(product.is499k || product.category === 'Steam Offline' || product.badge === 'STEAM OFFLINE') && (
+                          {product.stock === 0 ? (
+                            <span className="inline-flex items-center gap-1 text-red-400 font-semibold">
+                              <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span> สินค้าหมด
+                            </span>
+                          ) : (
                             <>
-                              <span>|</span>
-                              <span>คลัง: {product.stock === 'unlimited' ? 'ไม่จำกัด' : product.stock}</span>
+                              <span className="inline-flex items-center gap-1 text-emerald-400">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> พร้อมขาย
+                              </span>
+                              {!(product.is499k || product.category === 'Steam Offline' || product.badge === 'STEAM OFFLINE') && (
+                                <>
+                                  <span>|</span>
+                                  <span>คลัง: {product.stock === 'unlimited' ? 'ไม่จำกัด' : product.stock}</span>
+                                </>
+                              )}
                             </>
                           )}
                           <span>|</span>
@@ -3043,7 +3051,9 @@ const confirmRentalPurchase = async () => {
                         </div>
 
                         <button
+                          disabled={product.stock === 0}
                           onClick={() => {
+                            if (product.stock === 0) return;
                             if (activeIsGuest) {
                               setIsGuest(false);
                               setAuthMode('login');
@@ -3054,9 +3064,13 @@ const confirmRentalPurchase = async () => {
                               handleBuy(product);
                             }
                           }}
-                          className={`${theme.btn} w-full py-2 rounded-lg font-bold text-xs sm:text-sm`}
+                          className={`w-full py-2 rounded-lg font-bold text-xs sm:text-sm ${
+                            product.stock === 0
+                              ? 'bg-white/5 text-gray-500 border border-white/5 cursor-not-allowed'
+                              : theme.btn
+                          }`}
                         >
-                          สั่งซื้อสินค้า
+                          {product.stock === 0 ? 'สินค้าหมด' : 'สั่งซื้อสินค้า'}
                         </button>
                       </div>
                     </div>
