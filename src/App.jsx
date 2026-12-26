@@ -837,7 +837,7 @@ useEffect(() => {
     return `${Math.floor(diffSec / 86400)} วันที่แล้ว`;
   };
 
-  const loadRecentOrders = async () => {
+  const loadRecentOrders = async (retryCount = 0) => {
     try {
       const [recentRes, statsRes] = await Promise.all([
         fetch(`${API_URL}/recent-orders`),
@@ -856,6 +856,8 @@ useEffect(() => {
             }))
           );
         }
+      } else if (retryCount < 2) {
+        setTimeout(() => loadRecentOrders(retryCount + 1), 2000);
       }
       if (statsRes.ok) {
         const stats = await statsRes.json();
@@ -1424,14 +1426,24 @@ useEffect(() => {
     showNotification('✓ ยอมรับเงื่อนไขการให้บริการเรียบร้อยแล้ว', 'success');
   };
 
-  const loadProducts = async () => {
+  const loadProducts = async (retryCount = 0) => {
     try {
       const res = await fetch(`${API_URL}/products`);
       if (res.ok) {
         const data = await res.json();
-        setProducts(data);
+        if (Array.isArray(data)) {
+          setProducts(data);
+          return;
+        }
       }
-    } catch (err) {}
+      if (retryCount < 3) {
+        setTimeout(() => loadProducts(retryCount + 1), 1500);
+      }
+    } catch (err) {
+      if (retryCount < 3) {
+        setTimeout(() => loadProducts(retryCount + 1), 1500);
+      }
+    }
   };
 
   const loadOrders = async () => {
