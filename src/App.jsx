@@ -637,6 +637,37 @@ useEffect(() => {
   const [refillHistory, setRefillHistory] = useState([]);
 
   const [products, setProducts] = useState([]);
+  const [showSplashLoader, setShowSplashLoader] = useState(true);
+  const [splashFading, setSplashFading] = useState(false);
+  const [splashSlowText, setSplashSlowText] = useState(false);
+  const splashMountRef = React.useRef(Date.now());
+  const splashDismissedRef = React.useRef(false);
+
+  const dismissSplashLoader = React.useCallback(() => {
+    if (splashDismissedRef.current) return;
+    splashDismissedRef.current = true;
+    const elapsed = Date.now() - splashMountRef.current;
+    const waitMs = Math.max(0, 650 - elapsed);
+    setTimeout(() => {
+      setSplashFading(true);
+      setTimeout(() => setShowSplashLoader(false), 480);
+    }, waitMs);
+  }, []);
+
+  useEffect(() => {
+    if (products.length > 0) {
+      dismissSplashLoader();
+    }
+  }, [products.length, dismissSplashLoader]);
+
+  useEffect(() => {
+    const slowTimer = setTimeout(() => setSplashSlowText(true), 2800);
+    const maxTimer = setTimeout(() => dismissSplashLoader(), 9000);
+    return () => {
+      clearTimeout(slowTimer);
+      clearTimeout(maxTimer);
+    };
+  }, [dismissSplashLoader]);
   const [orders, setOrders] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('ทั้งหมด');
   const [announcements, setAnnouncements] = useState([]);
@@ -2226,6 +2257,68 @@ const confirmRentalPurchase = async () => {
     .soc-hover-cta:hover {
       filter: brightness(1.12);
     }
+
+    /* ✨ Luxury Black & Gold SOCIETY×SHOP Splash Loader */
+    @keyframes socLoaderSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes socLoaderSpinRev {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes socLoaderShine {
+      0% { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+    @keyframes socLoaderBeam {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(320%); }
+    }
+    @keyframes socLoaderPulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.96); }
+      50% { opacity: 0.85; transform: scale(1.04); }
+    }
+    @keyframes socLoaderDot {
+      0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-3px); }
+    }
+    .soc-loader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background:
+        radial-gradient(ellipse 55% 45% at 50% 48%, rgba(212, 175, 55, 0.13), transparent 72%),
+        #050507;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .soc-loader-overlay.is-fading {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+    .soc-loader-wordmark {
+      background: linear-gradient(110deg, #b8861e 0%, #f5d061 30%, #fff7d6 48%, #f5c542 62%, #b8861e 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: socLoaderShine 2.4s linear infinite;
+    }
+    .soc-loader-ring {
+      animation: socLoaderSpin 6.5s linear infinite;
+    }
+    .soc-loader-ring-rev {
+      animation: socLoaderSpinRev 10s linear infinite;
+    }
+    .soc-loader-glow {
+      animation: socLoaderPulse 2.8s ease-in-out infinite;
+    }
+    .soc-loader-beam {
+      animation: socLoaderBeam 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
     .soc-spark-wrap {
       transform: scale(0) rotate(-35deg);
       opacity: 0;
@@ -2621,6 +2714,56 @@ const confirmRentalPurchase = async () => {
   return (
     <div className="min-h-screen ambient-bg relative overflow-x-hidden flex flex-col pb-24 xl:pb-0">
       <style>{globalStyles}</style>
+
+      {/* Luxury Black & Gold Initial Splash Loader */}
+      {showSplashLoader && (
+        <div
+          aria-label="กำลังโหลด SOCIETY×SHOP"
+          className={`soc-loader-overlay ${splashFading ? 'is-fading' : ''}`}
+        >
+          {/* Ultra-fine Obsidian Dot Grid */}
+          <div
+            className="absolute inset-0 opacity-40 pointer-events-none"
+            style={{
+              backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)',
+              backgroundSize: '28px 28px',
+              WebkitMaskImage: 'radial-gradient(ellipse 65% 55% at 50% 50%, black 20%, transparent 100%)',
+              maskImage: 'radial-gradient(ellipse 65% 55% at 50% 50%, black 20%, transparent 100%)'
+            }}
+          />
+
+          <div className="relative flex flex-col items-center px-6">
+            {/* Ambient Gold Pulse + Dual Orbital Rings behind Logo */}
+            <div className="relative flex items-center justify-center mb-7">
+              <div className="soc-loader-glow absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-yellow-500/10 blur-3xl pointer-events-none" />
+              <div className="soc-loader-ring absolute w-44 h-44 sm:w-52 sm:h-52 rounded-full border border-transparent border-t-[#f5d061]/70 border-r-[#d4af37]/25 pointer-events-none" />
+              <div className="soc-loader-ring-rev absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full border border-transparent border-b-[#f5d061]/35 border-l-white/10 pointer-events-none" />
+
+              <div className="relative text-center select-none">
+                <h1 className="text-3xl sm:text-5xl font-black tracking-[0.14em] font-poppins soc-loader-wordmark leading-none drop-shadow-[0_6px_26px_rgba(245,197,66,0.3)]">
+                  SOCIETY<span className="text-white" style={{ WebkitTextFillColor: '#ffffff' }}>×</span>SHOP
+                </h1>
+              </div>
+            </div>
+
+            {/* Sleek Travelling Gold Progress Beam */}
+            <div className="w-52 sm:w-64 h-[2px] rounded-full bg-white/10 overflow-hidden relative mb-4">
+              <div className="soc-loader-beam h-full w-1/3 rounded-full bg-gradient-to-r from-transparent via-[#f5d061] to-transparent shadow-[0_0_12px_rgba(245,208,97,0.85)]" />
+            </div>
+
+            {/* Subtle Caption + Bouncing Dots */}
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-gray-400 tracking-wide">
+              <span>{splashSlowText ? 'กำลังเชื่อมต่อเซิร์ฟเวอร์ กรุณารอสักครู่' : 'กำลังเตรียมหน้าร้าน'}</span>
+              <span className="inline-flex items-center gap-1 ml-0.5">
+                <span className="w-1 h-1 rounded-full bg-[#f5d061]" style={{ animation: 'socLoaderDot 1.2s infinite ease-in-out', animationDelay: '0s' }} />
+                <span className="w-1 h-1 rounded-full bg-[#f5d061]" style={{ animation: 'socLoaderDot 1.2s infinite ease-in-out', animationDelay: '0.18s' }} />
+                <span className="w-1 h-1 rounded-full bg-[#f5d061]" style={{ animation: 'socLoaderDot 1.2s infinite ease-in-out', animationDelay: '0.36s' }} />
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ParticlesBackground />
 
       {/* Morphing Navbar (Full-width at top -> Floating Pill Capsule on scroll) */}
