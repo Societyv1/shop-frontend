@@ -23,6 +23,132 @@ socket.on('connect_error', (err) => {
   console.error('🔴 Socket.IO Connection Error:', err.message);
 });
 
+const CustomCursor = () => {
+  const dotRef = React.useRef(null);
+  const ringRef = React.useRef(null);
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (!mq.matches) return;
+    setEnabled(true);
+    document.body.classList.add('soc-custom-cursor-active');
+
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+    let ringX = mouseX;
+    let ringY = mouseY;
+    let visible = false;
+    let isHovering = false;
+    let isDown = false;
+    let rafId = null;
+
+    const updateClasses = () => {
+      const ring = ringRef.current;
+      const dot = dotRef.current;
+      if (!ring || !dot) return;
+      ring.classList.toggle('is-visible', visible);
+      dot.classList.toggle('is-visible', visible);
+      ring.classList.toggle('is-hover', isHovering);
+      dot.classList.toggle('is-hover', isHovering);
+      ring.classList.toggle('is-down', isDown);
+      dot.classList.toggle('is-down', isDown);
+    };
+
+    const isInteractive = (el) => {
+      if (!el || !el.closest) return false;
+      return Boolean(el.closest('a, button, [role="button"], .cursor-pointer, label, input[type="range"], input[type="checkbox"]'));
+    };
+
+    const isTextField = (el) => {
+      if (!el || !el.closest) return false;
+      return Boolean(el.closest('input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]), textarea, select, [contenteditable="true"]'));
+    };
+
+    const onMove = (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      visible = !isTextField(e.target);
+      isHovering = visible && isInteractive(e.target);
+      if (dotRef.current) {
+        dotRef.current.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
+      }
+      updateClasses();
+    };
+
+    const onDown = (e) => {
+      isDown = true;
+      updateClasses();
+      if (!isTextField(e.target)) {
+        const ripple = document.createElement('span');
+        ripple.className = 'soc-cursor-ripple';
+        ripple.style.left = `${e.clientX}px`;
+        ripple.style.top = `${e.clientY}px`;
+        document.body.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 520);
+      }
+    };
+
+    const onUp = () => {
+      isDown = false;
+      updateClasses();
+    };
+
+    const onLeave = () => {
+      visible = false;
+      updateClasses();
+    };
+
+    const onEnter = () => {
+      visible = true;
+      updateClasses();
+    };
+
+    const animate = () => {
+      ringX += (mouseX - ringX) * 0.18;
+      ringY += (mouseY - ringY) * 0.18;
+      if (ringRef.current) {
+        ringRef.current.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+      }
+      rafId = requestAnimationFrame(animate);
+    };
+
+    window.addEventListener('mousemove', onMove, { passive: true });
+    window.addEventListener('mousedown', onDown, { passive: true });
+    window.addEventListener('mouseup', onUp, { passive: true });
+    document.addEventListener('mouseleave', onLeave);
+    document.addEventListener('mouseenter', onEnter);
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      document.body.classList.remove('soc-custom-cursor-active');
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('mouseup', onUp);
+      document.removeEventListener('mouseleave', onLeave);
+      document.removeEventListener('mouseenter', onEnter);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  if (!enabled) return null;
+
+  return (
+    <>
+      <div ref={ringRef} className="soc-cursor-ring" aria-hidden="true">
+        <span className="soc-cursor-ring-inner">
+          <i className="soc-ch-tick soc-ch-t" />
+          <i className="soc-ch-tick soc-ch-b" />
+          <i className="soc-ch-tick soc-ch-l" />
+          <i className="soc-ch-tick soc-ch-r" />
+        </span>
+      </div>
+      <div ref={dotRef} className="soc-cursor-dot" aria-hidden="true" />
+    </>
+  );
+};
+
 const ParticlesBackground = () => (
   <div className="fixed inset-0 z-[-1] pointer-events-none overflow-hidden bg-[#060608]">
     <div
@@ -2313,6 +2439,117 @@ const confirmRentalPurchase = async () => {
     .soc-loader-ring-rev {
       animation: socLoaderSpinRev 10s linear infinite;
     }
+
+    /* 🎯 Animated Luxury Gold Aim Crosshair Cursor (Desktop mouse only) */
+    @media (hover: hover) and (pointer: fine) {
+      body.soc-custom-cursor-active,
+      body.soc-custom-cursor-active a,
+      body.soc-custom-cursor-active button,
+      body.soc-custom-cursor-active [role="button"],
+      body.soc-custom-cursor-active label,
+      body.soc-custom-cursor-active .cursor-pointer {
+        cursor: none !important;
+      }
+      body.soc-custom-cursor-active input,
+      body.soc-custom-cursor-active textarea,
+      body.soc-custom-cursor-active select {
+        cursor: auto !important;
+      }
+    }
+    .soc-cursor-dot {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 7px;
+      height: 7px;
+      margin-left: -3.5px;
+      margin-top: -3.5px;
+      border-radius: 9999px;
+      background: #fef08a;
+      box-shadow: 0 0 10px rgba(245, 208, 97, 0.95);
+      pointer-events: none;
+      z-index: 10050;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: opacity 0.18s ease, width 0.2s ease, height 0.2s ease, margin 0.2s ease, background 0.2s ease;
+    }
+    .soc-cursor-dot.is-visible { opacity: 1; }
+    .soc-cursor-dot.is-hover {
+      width: 5px;
+      height: 5px;
+      margin-left: -2.5px;
+      margin-top: -2.5px;
+      background: #ffffff;
+    }
+    .soc-cursor-dot.is-down {
+      width: 9px;
+      height: 9px;
+      margin-left: -4.5px;
+      margin-top: -4.5px;
+    }
+    .soc-cursor-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      margin-top: -17px;
+      pointer-events: none;
+      z-index: 10049;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: opacity 0.22s ease;
+    }
+    .soc-cursor-ring.is-visible { opacity: 1; }
+    .soc-cursor-ring-inner {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(245, 208, 97, 0.58);
+      box-shadow: 0 0 14px rgba(212, 175, 55, 0.18);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, background 0.22s ease, border-radius 0.26s ease;
+    }
+    .soc-cursor-ring.is-hover .soc-cursor-ring-inner {
+      transform: scale(1.22) rotate(45deg);
+      border-color: rgba(254, 240, 138, 0.92);
+      background: rgba(245, 208, 97, 0.08);
+      border-radius: 8px;
+      box-shadow: 0 0 18px rgba(245, 208, 97, 0.35);
+    }
+    .soc-cursor-ring.is-down .soc-cursor-ring-inner {
+      transform: scale(0.76) rotate(45deg);
+      border-color: #ffffff;
+    }
+    .soc-ch-tick {
+      position: absolute;
+      background: #f5d061;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .soc-cursor-ring.is-hover .soc-ch-tick {
+      opacity: 1;
+    }
+    .soc-ch-t { width: 1.5px; height: 6px; left: 50%; top: -4px; transform: translateX(-50%); }
+    .soc-ch-b { width: 1.5px; height: 6px; left: 50%; bottom: -4px; transform: translateX(-50%); }
+    .soc-ch-l { height: 1.5px; width: 6px; top: 50%; left: -4px; transform: translateY(-50%); }
+    .soc-ch-r { height: 1.5px; width: 6px; top: 50%; right: -4px; transform: translateY(-50%); }
+    @keyframes socCursorRipple {
+      0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(2.15); opacity: 0; }
+    }
+    .soc-cursor-ripple {
+      position: fixed;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      border: 1.5px solid #f5d061;
+      pointer-events: none;
+      z-index: 10048;
+      animation: socCursorRipple 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
     .soc-loader-glow {
       animation: socLoaderPulse 2.8s ease-in-out infinite;
     }
@@ -2377,6 +2614,7 @@ const confirmRentalPurchase = async () => {
       <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
         <style>{globalStyles}</style>
         <ParticlesBackground />
+        <CustomCursor />
 
         <div className="glass-panel w-full max-w-md rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 fade-in relative z-10 border border-yellow-500/20 shadow-[0_0_50px_rgba(212,175,55,0.05)]">
           <button 
@@ -2765,6 +3003,7 @@ const confirmRentalPurchase = async () => {
       )}
 
       <ParticlesBackground />
+      <CustomCursor />
 
       {/* Morphing Navbar (Full-width at top -> Floating Pill Capsule on scroll) */}
       <header className={`soc-header-shell ${isScrolled ? 'is-scrolled' : ''}`}>
